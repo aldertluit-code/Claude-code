@@ -99,6 +99,7 @@ th.r, td.r { text-align: right; }
 .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
 .pill.in { background: var(--good-soft); color: var(--good); }
 .pill.out { background: var(--bad-soft); color: var(--bad); }
+.pill.stale { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
 .pill.low { background: var(--accent-soft); color: var(--accent); }
 .pill.target { background: var(--good-soft); color: var(--good); }
 td.price { font-family: var(--font-display); font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -256,7 +257,7 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
   const eur = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
   const dfmt = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short" });
   const dlong = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", year: "numeric" });
-  const COLORS = ["#2b50e0", "#d9822b", "#2a9d8f", "#b5179e", "#6c757d", "#8a6d3b"];
+  const COLORS = ["#2b50e0", "#d9822b", "#2a9d8f", "#b5179e", "#6c757d", "#8a6d3b", "#d6336c", "#7048e8"];
   let data = null;
 
   const store = {
@@ -270,8 +271,20 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
       const cur = byShop.get(h.shop);
       if (!cur || h.date >= cur.date) byShop.set(h.shop, h);
     }
-    return data.shops.map((s) => ({ ...s, obs: byShop.get(s.id) || null }));
+    // Een meting telt als actueel tot 2 dagen na de nieuwste meting. Oudere metingen
+    // (winkel blokkeert de spider, pagina weg) tonen we wel, maar niet als prijs van nu.
+    const cutoff = daysBefore(newestDate(), STALE_DAYS);
+    return data.shops.map((s) => {
+      const o = byShop.get(s.id);
+      if (!o) return { ...s, obs: null };
+      const stale = o.date < cutoff;
+      return { ...s, obs: { ...o, stale, available: o.available && !stale } };
+    });
   }
+
+  const STALE_DAYS = 2;
+  function newestDate() { return data.history.reduce((m, h) => (h.date > m ? h.date : m), ""); }
+  function daysBefore(iso, n) { return new Date(new Date(iso).getTime() - n * 864e5).toISOString().slice(0, 10); }
 
   function renderHero(list) {
     const live = list.filter((s) => s.obs && s.obs.available);
@@ -322,9 +335,11 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
       tr.innerHTML = `
         <td>
           <div class="shopname"><span class="n"></span><span class="cc"></span></div>
-          <div class="sub">Gemeten ${dfmt.format(new Date(o.date))}</div>
+          <div class="sub">${o.stale ? "Laatst gemeten" : "Gemeten"} ${dfmt.format(new Date(o.date))}</div>
         </td>
-        <td class="col-stock-h"><span class="pill ${o.available ? "in" : "out"}">${o.available ? "Op voorraad" : "Uitverkocht"}</span></td>
+        <td class="col-stock-h">${o.stale
+          ? '<span class="pill stale">Niet actueel</span>'
+          : `<span class="pill ${o.available ? "in" : "out"}">${o.available ? "Op voorraad" : "Uitverkocht"}</span>`}</td>
         <td class="col-ship">${ship}</td>
         <td class="r price">${eur.format(o.price)}
           ${isBest ? '<div><span class="pill low">Laagste</span></div>' : ""}
@@ -349,7 +364,8 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
     // recente meting tot en met die dag, zodat een gemiste dag geen gat geeft.
     const lowest = dates.map((d) => {
       const last = new Map();
-      for (const h of data.history) if (h.date <= d) {
+      const from = daysBefore(d, STALE_DAYS);
+      for (const h of data.history) if (h.date <= d && h.date >= from) {
         const cur = last.get(h.shop);
         if (!cur || h.date >= cur.date) last.set(h.shop, h);
       }
