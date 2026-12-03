@@ -510,7 +510,14 @@
       "price": 179.95,
       "available": true,
       "source": "spider"
+    },
+    {
+      "date": "2026-12-03",
+      "shop": "ultimate",
+      "price": 179.95,
+      "available": true,
+      "source": "spider"
     }
   ],
-  "updated": "2026-12-02T07:36+00:00"
+  "updated": "2026-12-03T07:40+00:00"
 }
