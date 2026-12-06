@@ -552,7 +552,28 @@
       "price": 179.95,
       "available": true,
       "source": "spider"
+    },
+    {
+      "date": "2026-12-06",
+      "shop": "asphaltgold",
+      "price": 161.0,
+      "available": true,
+      "source": "spider"
+    },
+    {
+      "date": "2026-12-06",
+      "shop": "sneakerdistrict",
+      "price": 180.0,
+      "available": true,
+      "source": "spider"
+    },
+    {
+      "date": "2026-12-06",
+      "shop": "ultimate",
+      "price": 179.95,
+      "available": true,
+      "source": "spider"
     }
   ],
-  "updated": "2026-12-05T06:16+00:00"
+  "updated": "2026-12-06T06:12+00:00"
 }
