@@ -573,7 +573,21 @@
       "price": 179.95,
       "available": true,
       "source": "spider"
+    },
+    {
+      "date": "2026-12-07",
+      "shop": "sneakerdistrict",
+      "price": 180.0,
+      "available": true,
+      "source": "spider"
+    },
+    {
+      "date": "2026-12-07",
+      "shop": "ultimate",
+      "price": 179.95,
+      "available": true,
+      "source": "spider"
     }
   ],
-  "updated": "2026-12-06T06:12+00:00"
+  "updated": "2026-12-07T06:38+00:00"
 }
