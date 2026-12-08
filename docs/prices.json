@@ -35,7 +35,7 @@
       "name": "Foot Locker",
       "country": "NL",
       "shipping": null,
-      "url": "https://www.footlocker.nl/nl/product/~/315215911702.html"
+      "url": "https://www.footlocker.nl/nl/product/model/salomon-xt-6/182581.html"
     },
     {
       "id": "asphaltgold",
@@ -71,6 +71,20 @@
       "country": "BE",
       "shipping": null,
       "url": "https://www.ultimatesneakerstore.be/salomon-xt-6-3"
+    },
+    {
+      "id": "afew",
+      "name": "AFEW",
+      "country": "DE",
+      "shipping": null,
+      "url": "https://en.afew-store.com/products/salomon-xt-6-black-black-phantom"
+    },
+    {
+      "id": "rezet",
+      "name": "Rezet",
+      "country": "DK",
+      "shipping": null,
+      "url": "https://rezetstore.com/en-it/products/salomon-xt-6-black-pantone-tap-s-l41086600"
     }
   ],
   "history": [
@@ -594,6 +608,20 @@
     },
     {
       "date": "2026-12-08",
+      "shop": "afew",
+      "price": 179.99,
+      "available": false,
+      "source": "spider"
+    },
+    {
+      "date": "2026-12-08",
+      "shop": "rezet",
+      "price": 185.95,
+      "available": true,
+      "source": "spider"
+    },
+    {
+      "date": "2026-12-08",
       "shop": "sneakerdistrict",
       "price": 180.0,
       "available": true,
@@ -607,5 +635,5 @@
       "source": "spider"
     }
   ],
-  "updated": "2026-12-08T06:19+00:00"
+  "updated": "2026-12-08T15:13+00:00"
 }
