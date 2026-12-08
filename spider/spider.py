@@ -174,20 +174,48 @@ def extract(html: str, sku: str | None = None,
     return None, None, why
 
 
-def shopify(url: str) -> tuple[float | None, bool | None]:
-    """Shopify-winkels geven productdata als JSON op <product-url>.js."""
+def shopify(url: str, sku: str | None = None, colours: list[str] | None = None,
+            html: str | None = None) -> tuple[float | None, bool | None, str]:
+    """Shopify-winkels geven productdata als JSON op <product-url>.js.
+
+    Controleert dat het om de juiste schoen en kleur gaat en dat de winkel in
+    euro's rekent (Shopify.currency in de pagina)."""
     if "/products/" not in url:
-        return None, None
+        return None, None, "geen Shopify-productlink"
     try:
         data = json.loads(fetch(url.split("?")[0].rstrip("/") + ".js"))
-    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
-        return None, None
+    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
+        return None, None, f"shopify .js: {e}"
+
+    if html is None:
+        try:
+            html = fetch(url)
+        except (urllib.error.URLError, TimeoutError, OSError):
+            html = ""
+    m = re.search(r'Shopify\.currency\s*=\s*\{\s*"active"\s*:\s*"(\w+)"', html or "")
+    currency = m.group(1).upper() if m else None
+    if currency and currency != "EUR":
+        return None, None, f"shopify: winkel rekent in {currency}"
+
     variants = data.get("variants") or []
+    blob = " ".join([str(data.get(k, "")) for k in ("title", "handle", "vendor")]
+                    + [str(t) for t in data.get("tags", [])]
+                    + [f"{v.get('title', '')} {v.get('sku', '')}" for v in variants]).lower()
+    if not ((sku and sku.lower() in blob) or (colours and any(c.lower() in blob for c in colours))):
+        return None, None, f"shopify: '{data.get('title')}' lijkt een ander product of andere kleur"
+
+    # Hebben de varianten zelf een kleur, houd dan alleen de gezochte kleur over.
+    if colours:
+        coloured = [v for v in variants if any(c.lower() in f"{v.get('title', '')} {v.get('sku', '')}".lower()
+                                               for c in colours)]
+        variants = coloured or variants
+
     live = [v["price"] for v in variants if v.get("available")]
-    cents = min(live) if live else data.get("price")
+    cents = min(live) if live else min((v["price"] for v in variants), default=data.get("price"))
     if not cents:
-        return None, None
-    return cents / 100, bool(live)
+        return None, None, "shopify: geen prijs"
+    note = "shopify" + ("" if currency else " (valuta niet gevonden, EUR aangenomen)")
+    return cents / 100, bool(live), f"{note}: {data.get('title')}"
 
 
 def fetch(url: str, timeout: int = 20) -> str:
@@ -198,6 +226,25 @@ def fetch(url: str, timeout: int = 20) -> str:
             body = gzip.decompress(body)
         charset = r.headers.get_content_charset() or "utf-8"
         return body.decode(charset, errors="replace")
+
+
+def check_shop(url: str, sku, colours, price_range=None) -> tuple[float | None, bool | None, str]:
+    """Probeer JSON-LD/meta, daarna Shopify. Prijzen buiten price_range worden genegeerd."""
+    html = None
+    try:
+        html = fetch(url)
+        price, avail, how = extract(html, sku, colours)
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        price, avail, how = None, None, f"fout: {e}"
+    if price is None and "/products/" in url:
+        sp, sa, show = shopify(url, sku, colours, html)
+        if sp is not None:
+            price, avail, how = sp, sa, show
+        else:
+            how = f"{how}; {show}"
+    if price is not None and price_range and not (price_range[0] <= price <= price_range[1]):
+        return None, None, f"€ {price:.2f} valt buiten {price_range} ({how}); genegeerd"
+    return price, avail, how
 
 
 def dump(url: str) -> None:
@@ -227,6 +274,7 @@ def main() -> int:
     today = dt.date.today().isoformat()
     sku = cfg["product"].get("sku")
     colours = cfg["product"].get("colour_keywords")
+    price_range = cfg["product"].get("price_range")
 
     ok = 0
     for shop in cfg["shops"]:
@@ -235,14 +283,7 @@ def main() -> int:
         if args.dump:
             dump(shop["url"])
             continue
-        try:
-            price, avail, how = extract(fetch(shop["url"]), sku, colours)
-        except (urllib.error.URLError, TimeoutError, OSError) as e:
-            price, avail, how = None, None, f"fout: {e}"
-        if price is None:
-            sp, sa = shopify(shop["url"])
-            if sp is not None:
-                price, avail, how = sp, sa, "shopify"
+        price, avail, how = check_shop(shop["url"], sku, colours, price_range)
         if price is None:
             print(f"  {shop['name']:<18} geen prijs ({how})")
             continue

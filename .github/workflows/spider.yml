@@ -9,6 +9,10 @@ on:
         description: "Winkel-id om te debuggen (leeg = normale run)"
         required: false
         default: ""
+      probe_urls:
+        description: "Productlinks om te testen, gescheiden door spaties (er wordt niets opgeslagen)"
+        required: false
+        default: ""
       test_alert:
         description: "Stuur een testmelding van de prijsalert"
         type: boolean
@@ -31,12 +35,17 @@ jobs:
         env:
           SHOP: ${{ inputs.debug_shop }}
         run: python3 spider/spider.py --only "$SHOP" --dump
+      - name: Links testen
+        if: ${{ inputs.probe_urls }}
+        env:
+          URLS: ${{ inputs.probe_urls }}
+        run: python3 spider/probe.py $URLS
       - name: Prijzen ophalen
-        if: ${{ !inputs.debug_shop }}
+        if: ${{ !inputs.debug_shop && !inputs.probe_urls }}
         run: python3 spider/spider.py
         continue-on-error: true
       - name: Wijzigingen committen
-        if: ${{ !inputs.debug_shop }}
+        if: ${{ !inputs.debug_shop && !inputs.probe_urls }}
         run: |
           git config user.name "prijsradar-bot"
           git config user.email "prijsradar-bot@users.noreply.github.com"
@@ -44,7 +53,7 @@ jobs:
           git diff --cached --quiet || git commit -m "Prijzen bijgewerkt $(date -u +%F)"
           git push
       - name: Prijsalert
-        if: ${{ !inputs.debug_shop }}
+        if: ${{ !inputs.debug_shop && !inputs.probe_urls }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 spider/alert.py ${{ inputs.test_alert && '--test' || '' }}

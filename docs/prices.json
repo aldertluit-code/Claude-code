@@ -9,7 +9,11 @@
     "colour_keywords": [
       "phantom"
     ],
-    "alert_below": 150
+    "alert_below": 150,
+    "price_range": [
+      80,
+      300
+    ]
   },
   "shops": [
     {
