@@ -60,8 +60,8 @@ class _PageParser(HTMLParser):
             key = a.get("property") or a.get("name") or a.get("itemprop")
             if key and a.get("content"):
                 self.meta.setdefault(key.lower(), a["content"])
-        elif a.get("itemprop") in ("price", "availability") and (a.get("content") or a.get("href")):
-            self.meta.setdefault("itemprop:" + a["itemprop"], a.get("content") or a.get("href"))
+        elif a.get("itemprop") in ("price", "availability", "priceCurrency") and (a.get("content") or a.get("href")):
+            self.meta.setdefault("itemprop:" + a["itemprop"].lower(), a.get("content") or a.get("href"))
 
     def handle_data(self, data):
         if self._in_ld:
@@ -162,6 +162,10 @@ def extract(html: str, sku: str | None = None,
         return min(prices), any(stock), f"json-ld: {product_name or 'losse offers'}"
 
     # Fallback: Open Graph / product-meta / microdata
+    meta_cur = (p.meta.get("product:price:currency") or p.meta.get("og:price:currency")
+                or p.meta.get("itemprop:pricecurrency") or p.meta.get("pricecurrency") or "").upper()
+    if meta_cur and meta_cur != "EUR":
+        return None, None, f"meta-prijs is in {meta_cur}"
     for key in ("product:price:amount", "og:price:amount", "itemprop:price", "price"):
         if key in p.meta and _to_float(p.meta[key]):
             avail = (p.meta.get("product:availability", "") + p.meta.get("og:availability", "")
@@ -236,10 +240,13 @@ def check_shop(url: str, sku, colours, price_range=None) -> tuple[float | None, 
         price, avail, how = extract(html, sku, colours)
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         price, avail, how = None, None, f"fout: {e}"
-    if price is None and "/products/" in url:
+    # Shopify-data is beter dan een losse meta-tag: per maat voorraad, plus kleur- en valutacheck.
+    if (price is None or not how.startswith("json-ld")) and "/products/" in url:
         sp, sa, show = shopify(url, sku, colours, html)
         if sp is not None:
             price, avail, how = sp, sa, show
+        elif price is not None:
+            return None, None, f"meta-prijs € {price:.2f} niet bevestigd ({show})"
         else:
             how = f"{how}; {show}"
     if price is not None and price_range and not (price_range[0] <= price <= price_range[1]):
