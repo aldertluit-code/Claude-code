@@ -32,3 +32,12 @@ Staat de schoen bij een winkel onder `alert_below` (nu € 150, in `spider/shops
 `spider/alert.py` een issue met label `prijsalert` aan en noemt de eigenaar met @. GitHub mailt je daarover.
 Zakt de prijs daarna nog verder, dan komt er een reactie bij. Sluit het issue om de alert te resetten.
 Testen: Actions → Prijsradar spider → Run workflow → vink "Stuur een testmelding" aan.
+
+## Een winkel testen voordat je hem toevoegt
+
+Actions → Prijsradar spider → Run workflow → vul bij "Productlinks om te testen" een of meer links in
+(gescheiden door spaties). De log laat per link de gevonden prijs zien, of waarom het niet lukte. Er wordt niets opgeslagen.
+Lokaal: `python3 spider/probe.py <link> [<link> ...]`.
+
+Let op: GitHub draait in de VS. Sommige winkels (o.a. Naked Copenhagen, Ecru) tonen daar dollars; de spider
+slaat zulke prijzen over in plaats van ze als euro's op te slaan.
