@@ -661,7 +661,42 @@
       "price": 179.95,
       "available": true,
       "source": "spider"
+    },
+    {
+      "date": "2026-12-10",
+      "shop": "afew",
+      "price": 179.99,
+      "available": false,
+      "source": "spider"
+    },
+    {
+      "date": "2026-12-10",
+      "shop": "footlocker",
+      "price": 179.99,
+      "available": true,
+      "source": "spider"
+    },
+    {
+      "date": "2026-12-10",
+      "shop": "rezet",
+      "price": 185.95,
+      "available": true,
+      "source": "spider"
+    },
+    {
+      "date": "2026-12-10",
+      "shop": "sneakerdistrict",
+      "price": 180.0,
+      "available": true,
+      "source": "spider"
+    },
+    {
+      "date": "2026-12-10",
+      "shop": "ultimate",
+      "price": 179.95,
+      "available": true,
+      "source": "spider"
     }
   ],
-  "updated": "2026-12-09T06:58+00:00"
+  "updated": "2026-12-10T07:03+00:00"
 }
