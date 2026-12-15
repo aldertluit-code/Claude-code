@@ -48,3 +48,9 @@ slaat zulke prijzen over in plaats van ze als euro's op te slaan.
 (Zalando, Sneaker District, Rezet, AFEW) worden op die maat gecontroleerd: prijs en voorraad gelden dan voor jouw maat.
 De spider herkent de maat eerst aan de EAN-code (die is bij elke winkel gelijk) en anders aan het label "47 1/3".
 Winkels zonder maatinformatie (o.a. Foot Locker, Ultimate) tonen "maat niet te controleren".
+
+## Voorraadmail
+
+Komt jouw maat bij een winkel (weer) op voorraad, dan maakt `spider/alert.py` een issue met label `voorraadalert`
+en krijg je een mail. Dit werkt bij winkels die voorraad per maat tonen: Zalando, Sneaker District, Rezet, AFEW en
+Ultimate (WooCommerce). Foot Locker zet geen maatinformatie in zijn pagina's; die kan de spider niet controleren.
