@@ -278,9 +278,32 @@ def dump(url: str) -> None:
     p = _PageParser()
     p.feed(html)
     print(f"== {url}  ({len(html)} tekens, {len(p.jsonld)} JSON-LD-blokken)")
+    # Compact overzicht: per product/offer de velden waar een maat in kan staan.
+    for raw in p.jsonld:
+        try:
+            data = json.loads(raw.strip())
+        except json.JSONDecodeError:
+            continue
+        for node in _walk(data):
+            t = node.get("@type")
+            if t in ("Product", "ProductGroup"):
+                offers = [n for n in _walk(node.get("offers", {})) if isinstance(n, dict) and "price" in n][:3]
+                print(f"   {t}: name={node.get('name')!r} color={node.get('color')!r} size={node.get('size')!r} "
+                      f"sku={node.get('sku')!r} gtin={node.get('gtin13') or node.get('gtin')!r} "
+                      f"offers={[(o.get('price'), str(o.get('availability', ''))[-12:], o.get('sku'), o.get('name')) for o in offers]}")
+    if "/products/" in url:
+        try:
+            js = json.loads(fetch(url.split("?")[0].rstrip("/") + ".js"))
+            print("   shopify options:", js.get("options"))
+            for v in js.get("variants", [])[:40]:
+                print(f"   shopify variant: {v.get('title')!r} sku={v.get('sku')!r} prijs={v.get('price')} beschikbaar={v.get('available')}")
+        except Exception as e:  # noqa: BLE001 - alleen debug
+            print("   shopify .js:", e)
+    for m in sorted(set(re.findall(r"(?i)(?:EU|maat|size)[^<>{}]{0,12}4[5-9](?:[ .,]\d+|\s?[⅓⅔]|\s1/3|\s2/3)?", html)))[:25]:
+        print("   maattekst:", m)
     for i, raw in enumerate(p.jsonld):
-        print(f"-- JSON-LD {i}:")
-        print(raw.strip()[:8000])
+        print(f"-- JSON-LD {i} (ingekort):")
+        print(raw.strip()[:2500])
     print("-- meta:", {k: v for k, v in p.meta.items() if any(w in k for w in ("price", "color", "colour", "sku", "title"))})
     for m in sorted(set(re.findall(r"(?i)(vanill\w*|black[^\"<]{0,30}|zwart[^\"<]{0,30})", html)))[:40]:
         print("   kleurtekst:", m)
@@ -303,10 +326,13 @@ def main() -> int:
 
     ok = 0
     for shop in cfg["shops"]:
-        if args.only and shop["id"] != args.only:
+        if args.only and args.only != "all" and shop["id"] not in args.only.split(","):
             continue
         if args.dump:
-            dump(shop["url"])
+            try:
+                dump(shop["url"])
+            except (urllib.error.URLError, TimeoutError, OSError) as e:
+                print(f"== {shop['url']}: {e}")
             continue
         price, avail, how = check_shop(shop["url"], sku, colours, price_range)
         if price is None:
