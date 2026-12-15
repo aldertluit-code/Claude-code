@@ -861,16 +861,16 @@
       "price": 179.95,
       "available": true,
       "source": "spider",
-      "size": "unknown"
+      "size": "match"
     },
     {
       "date": "2026-12-15",
       "shop": "zalando",
       "price": 174.95,
-      "available": false,
+      "available": true,
       "source": "spider",
       "size": "match"
     }
   ],
-  "updated": "2026-12-15T11:04+00:00"
+  "updated": "2026-12-15T16:18+00:00"
 }
