@@ -317,6 +317,7 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
     $("best-price").textContent = eur.format(best.obs.price);
     $("best-shop").innerHTML = `bij <b></b>`;
     $("best-shop").querySelector("b").textContent = best.name;
+    if (sz && best.obs.size !== "match") $("best-shop").append(" (maat niet te controleren)");
     $("best-link").href = best.url;
     const diff = worst.obs.price - best.obs.price;
     $("spread").textContent = diff > 0
