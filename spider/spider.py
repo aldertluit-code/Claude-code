@@ -14,6 +14,7 @@ Alleen de standaardbibliotheek; geen pip install nodig.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import datetime as dt
 import gzip
 import json
@@ -95,6 +96,21 @@ def _to_float(value) -> float | None:
     return float(m.group()) if m else None
 
 
+def representative(prices: list[float], stock: list[bool]) -> tuple[float, bool, str]:
+    """Kies de prijs die voor de meeste maten geldt, niet die van één afwijkende maat.
+
+    Winkels als Asphaltgold geven elke maat een eigen prijs; een uitschieter in
+    maat 35 1/3 is geen prijs waar je de schoen voor kunt kopen."""
+    pool = [p for p, s in zip(prices, stock) if s] or prices
+    counts = Counter(round(p, 2) for p in pool)
+    top = max(counts.values())
+    price = min(p for p, c in counts.items() if c == top)
+    note = ""
+    if len(counts) > 1 and min(pool) < price:
+        note = f"; sommige maten vanaf € {min(pool):.2f}"
+    return price, any(stock), note
+
+
 def extract(html: str, sku: str | None = None,
             colours: list[str] | None = None) -> tuple[float | None, bool | None, str]:
     """Geeft (laagste prijs in EUR, op voorraad, uitleg) terug."""
@@ -133,7 +149,7 @@ def extract(html: str, sku: str | None = None,
         if not chosen:
             seen = sorted({str(pr["color"]) for pr in with_colour})
             return None, None, f"geen variant in kleur {colours}; wel: {seen}"
-    product_name = chosen[0].get("name", "?") if chosen else None
+    product_name = (min((pr.get("name", "?") for pr in chosen), key=len) if chosen else None)
     offers = [n for pr in chosen for n in _walk(pr)
               if isinstance(n, dict) and n.get("@type") in ("Offer", "AggregateOffer")]
     if not products:
@@ -159,7 +175,8 @@ def extract(html: str, sku: str | None = None,
     if not prices:
         prices, stock = collect(False)
     if prices:
-        return min(prices), any(stock), f"json-ld: {product_name or 'losse offers'}"
+        price, avail, note = representative(prices, stock)
+        return price, avail, f"json-ld: {product_name or 'losse offers'}{note}"
 
     # Fallback: Open Graph / product-meta / microdata
     meta_cur = (p.meta.get("product:price:currency") or p.meta.get("og:price:currency")
@@ -214,12 +231,13 @@ def shopify(url: str, sku: str | None = None, colours: list[str] | None = None,
                                                for c in colours)]
         variants = coloured or variants
 
-    live = [v["price"] for v in variants if v.get("available")]
-    cents = min(live) if live else min((v["price"] for v in variants), default=data.get("price"))
-    if not cents:
+    priced = [v for v in variants if v.get("price")]
+    if not priced:
         return None, None, "shopify: geen prijs"
+    price, live, extra = representative([v["price"] / 100 for v in priced],
+                                        [bool(v.get("available")) for v in priced])
     note = "shopify" + ("" if currency else " (valuta niet gevonden, EUR aangenomen)")
-    return cents / 100, bool(live), f"{note}: {data.get('title')}"
+    return price, live, f"{note}: {data.get('title')}{extra}"
 
 
 def fetch(url: str, timeout: int = 20) -> str:
