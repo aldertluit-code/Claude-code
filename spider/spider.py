@@ -365,6 +365,10 @@ def dump(url: str) -> None:
             print("   shopify .js:", e)
     for m in sorted(set(re.findall(r"(?i)(?:EU|maat|size)[^<>{}]{0,12}4[5-9](?:[ .,]\d+|\s?[⅓⅔]|\s1/3|\s2/3)?", html)))[:25]:
         print("   maattekst:", m)
+    # Context rond maat-achtige tekst (47 1/3, 47⅓, 47.5, UK 11.5 ...) om maatdata buiten JSON-LD te vinden.
+    for m in list(re.finditer(r"47(?:[ .,]?(?:1/3|⅓|33|5))|UK ?11[.,]5|\b11[.,]5\b|193128591274", html))[:25]:
+        ctx = html[max(0, m.start() - 220):m.end() + 220].replace("\n", " ")
+        print(f"   context: …{ctx}…")
     for i, raw in enumerate(p.jsonld):
         print(f"-- JSON-LD {i} (ingekort):")
         print(raw.strip()[:2500])
