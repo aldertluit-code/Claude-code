@@ -111,9 +111,42 @@ def representative(prices: list[float], stock: list[bool]) -> tuple[float, bool,
     return price, any(stock), note
 
 
-def extract(html: str, sku: str | None = None,
-            colours: list[str] | None = None) -> tuple[float | None, bool | None, str]:
-    """Geeft (laagste prijs in EUR, op voorraad, uitleg) terug."""
+GTIN_KEYS = ("gtin", "gtin13", "gtin12", "gtin14", "gtin8", "ean", "barcode", "sku", "mpn")
+
+
+def norm_size(text) -> str:
+    """'Schoenmaat 47⅓', 'EU 47 1/3' en '47 1/3' worden allemaal '47 1/3'."""
+    t = str(text or "").lower().replace("⅓", " 1/3").replace("⅔", " 2/3")
+    t = re.sub(r"\b(schoenmaat|maat|size|eu)\b\s*:?", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def size_matches(node: dict, size: dict) -> bool:
+    """Hoort dit product/deze offer/variant bij de gezochte maat? Eerst op EAN, dan op label."""
+    gtins = {g.lstrip("0") for g in size.get("gtin", [])}
+    for k in GTIN_KEYS:
+        v = str(node.get(k) or "").strip()
+        if v.isdigit() and v.lstrip("0") in gtins:
+            return True
+    label = norm_size(size["label"])
+    if norm_size(node.get("size")) == label or norm_size(node.get("title")) == label:
+        return True
+    name = norm_size(node.get("name"))
+    return bool(re.search(r"(^|[\s\-/])" + re.escape(label) + r"($|[\s/])", name))
+
+
+def size_aware(node: dict) -> bool:
+    """Geeft dit product/deze offer maatinformatie (een maat of een EAN)?"""
+    return bool(node.get("size")) or any(
+        str(node.get(k) or "").isdigit() for k in ("gtin", "gtin13", "gtin12", "gtin14", "gtin8", "ean", "barcode"))
+
+
+def extract(html: str, sku: str | None = None, colours: list[str] | None = None,
+            size: dict | None = None) -> tuple[float | None, bool | None, str, str]:
+    """Geeft (prijs in EUR, op voorraad, uitleg, maatstatus) terug.
+
+    maatstatus: 'match' (prijs/voorraad van jouw maat), 'missing' (winkel toont maten,
+    maar niet die van jou), 'unknown' (pagina zegt niets over maten)."""
     p = _PageParser()
     p.feed(html)
 
@@ -148,12 +181,25 @@ def extract(html: str, sku: str | None = None,
                   if any(c.lower() in str(pr["color"]).lower() for c in colours)]
         if not chosen:
             seen = sorted({str(pr["color"]) for pr in with_colour})
-            return None, None, f"geen variant in kleur {colours}; wel: {seen}"
+            return None, None, f"geen variant in kleur {colours}; wel: {seen}", "unknown"
     product_name = (min((pr.get("name", "?") for pr in chosen), key=len) if chosen else None)
     offers = [n for pr in chosen for n in _walk(pr)
               if isinstance(n, dict) and n.get("@type") in ("Offer", "AggregateOffer")]
     if not products:
         offers = loose_offers
+
+    size_status = "unknown"
+    if size and products:
+        # Ook de maatvarianten onder een ProductGroup (Zalando: hasVariant).
+        nodes = [n for pr in chosen for n in _walk(pr)
+                 if isinstance(n, dict) and n.get("@type") in ("Product", "ProductGroup")]
+        pairs = [(pr, o) for pr in nodes for o in _walk(pr.get("offers", {}))
+                 if isinstance(o, dict) and o.get("price") is not None]
+        hits = [o for pr, o in pairs if size_matches(pr, size) or size_matches(o, size)]
+        if hits:
+            offers, size_status = hits, "match"
+        elif any(size_aware(pr) or size_aware(o) for pr, o in pairs):
+            size_status = "missing"
 
     def collect(only_sku: bool):
         prices, stock = [], []
@@ -176,37 +222,41 @@ def extract(html: str, sku: str | None = None,
         prices, stock = collect(False)
     if prices:
         price, avail, note = representative(prices, stock)
-        return price, avail, f"json-ld: {product_name or 'losse offers'}{note}"
+        if size_status == "match":
+            note = f"; maat {size['label']}"
+        elif size_status == "missing":
+            avail, note = False, f"; maat {size['label']} staat er niet bij"
+        return price, avail, f"json-ld: {product_name or 'losse offers'}{note}", size_status
 
     # Fallback: Open Graph / product-meta / microdata
     meta_cur = (p.meta.get("product:price:currency") or p.meta.get("og:price:currency")
                 or p.meta.get("itemprop:pricecurrency") or p.meta.get("pricecurrency") or "").upper()
     if meta_cur and meta_cur != "EUR":
-        return None, None, f"meta-prijs is in {meta_cur}"
+        return None, None, f"meta-prijs is in {meta_cur}", "unknown"
     for key in ("product:price:amount", "og:price:amount", "itemprop:price", "price"):
         if key in p.meta and _to_float(p.meta[key]):
             avail = (p.meta.get("product:availability", "") + p.meta.get("og:availability", "")
                      + p.meta.get("itemprop:availability", "")).lower()
-            return _to_float(p.meta[key]), ("instock" in avail or "in stock" in avail), key
+            return _to_float(p.meta[key]), ("instock" in avail or "in stock" in avail), key, "unknown"
 
     price_keys = sorted(k for k in p.meta if "price" in k)
     why = (f"{len(p.jsonld)} JSON-LD-blok(ken), {len(products)} product(en), types={sorted(types_seen) or '-'}, "
            f"prijs-meta={price_keys or '-'}, html={len(html)} tekens")
-    return None, None, why
+    return None, None, why, "unknown"
 
 
 def shopify(url: str, sku: str | None = None, colours: list[str] | None = None,
-            html: str | None = None) -> tuple[float | None, bool | None, str]:
+            html: str | None = None, size: dict | None = None) -> tuple[float | None, bool | None, str, str]:
     """Shopify-winkels geven productdata als JSON op <product-url>.js.
 
     Controleert dat het om de juiste schoen en kleur gaat en dat de winkel in
     euro's rekent (Shopify.currency in de pagina)."""
     if "/products/" not in url:
-        return None, None, "geen Shopify-productlink"
+        return None, None, "geen Shopify-productlink", "unknown"
     try:
         data = json.loads(fetch(url.split("?")[0].rstrip("/") + ".js"))
     except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
-        return None, None, f"shopify .js: {e}"
+        return None, None, f"shopify .js: {e}", "unknown"
 
     if html is None:
         try:
@@ -216,14 +266,14 @@ def shopify(url: str, sku: str | None = None, colours: list[str] | None = None,
     m = re.search(r'Shopify\.currency\s*=\s*\{\s*"active"\s*:\s*"(\w+)"', html or "")
     currency = m.group(1).upper() if m else None
     if currency and currency != "EUR":
-        return None, None, f"shopify: winkel rekent in {currency}"
+        return None, None, f"shopify: winkel rekent in {currency}", "unknown"
 
     variants = data.get("variants") or []
     blob = " ".join([str(data.get(k, "")) for k in ("title", "handle", "vendor")]
                     + [str(t) for t in data.get("tags", [])]
                     + [f"{v.get('title', '')} {v.get('sku', '')}" for v in variants]).lower()
     if not ((sku and sku.lower() in blob) or (colours and any(c.lower() in blob for c in colours))):
-        return None, None, f"shopify: '{data.get('title')}' lijkt een ander product of andere kleur"
+        return None, None, f"shopify: '{data.get('title')}' lijkt een ander product of andere kleur", "unknown"
 
     # Hebben de varianten zelf een kleur, houd dan alleen de gezochte kleur over.
     if colours:
@@ -231,13 +281,24 @@ def shopify(url: str, sku: str | None = None, colours: list[str] | None = None,
                                                for c in colours)]
         variants = coloured or variants
 
+    size_status, size_note = "unknown", ""
+    if size:
+        hits = [v for v in variants if size_matches(v, size)]
+        eu_like = any(re.search(r"1/3|2/3|\b(3[5-9]|4\d)\b", str(v.get("title", ""))) for v in variants)
+        if hits:
+            variants, size_status, size_note = hits, "match", f"; maat {size['label']}"
+        elif eu_like or any(size_aware(v) for v in variants):
+            size_status, size_note = "missing", f"; maat {size['label']} staat er niet bij"
+
     priced = [v for v in variants if v.get("price")]
     if not priced:
-        return None, None, "shopify: geen prijs"
+        return None, None, "shopify: geen prijs", "unknown"
     price, live, extra = representative([v["price"] / 100 for v in priced],
                                         [bool(v.get("available")) for v in priced])
     note = "shopify" + ("" if currency else " (valuta niet gevonden, EUR aangenomen)")
-    return price, live, f"{note}: {data.get('title')}{extra}"
+    if size_status == "missing":
+        live = False
+    return price, live, f"{note}: {data.get('title')}{size_note or extra}", size_status
 
 
 def fetch(url: str, timeout: int = 20) -> str:
@@ -250,26 +311,29 @@ def fetch(url: str, timeout: int = 20) -> str:
         return body.decode(charset, errors="replace")
 
 
-def check_shop(url: str, sku, colours, price_range=None) -> tuple[float | None, bool | None, str]:
+def check_shop(url: str, sku, colours, price_range=None,
+               size: dict | None = None) -> tuple[float | None, bool | None, str, str]:
     """Probeer JSON-LD/meta, daarna Shopify. Prijzen buiten price_range worden genegeerd."""
     html = None
     try:
         html = fetch(url)
-        price, avail, how = extract(html, sku, colours)
+        price, avail, how, sstat = extract(html, sku, colours, size)
     except (urllib.error.URLError, TimeoutError, OSError) as e:
-        price, avail, how = None, None, f"fout: {e}"
-    # Shopify-data is beter dan een losse meta-tag: per maat voorraad, plus kleur- en valutacheck.
-    if (price is None or not how.startswith("json-ld")) and "/products/" in url:
-        sp, sa, show = shopify(url, sku, colours, html)
-        if sp is not None:
-            price, avail, how = sp, sa, show
-        elif price is not None:
-            return None, None, f"meta-prijs € {price:.2f} niet bevestigd ({show})"
-        else:
+        price, avail, how, sstat = None, None, f"fout: {e}", "unknown"
+    # Shopify-data is beter dan een losse meta-tag (voorraad per maat, kleur- en valutacheck),
+    # en vult JSON-LD aan als die niets over maten zegt.
+    from_jsonld = price is not None and how.startswith("json-ld")
+    if "/products/" in url and (not from_jsonld or (size and sstat == "unknown")):
+        sp, sa, show, sst = shopify(url, sku, colours, html, size)
+        if sp is not None and (not from_jsonld or sst != "unknown"):
+            price, avail, how, sstat = sp, sa, show, sst
+        elif price is not None and not from_jsonld:
+            return None, None, f"meta-prijs € {price:.2f} niet bevestigd ({show})", "unknown"
+        elif price is None:
             how = f"{how}; {show}"
     if price is not None and price_range and not (price_range[0] <= price <= price_range[1]):
-        return None, None, f"€ {price:.2f} valt buiten {price_range} ({how}); genegeerd"
-    return price, avail, how
+        return None, None, f"€ {price:.2f} valt buiten {price_range} ({how}); genegeerd", "unknown"
+    return price, avail, how, sstat
 
 
 def dump(url: str) -> None:
@@ -296,7 +360,7 @@ def dump(url: str) -> None:
             js = json.loads(fetch(url.split("?")[0].rstrip("/") + ".js"))
             print("   shopify options:", js.get("options"))
             for v in js.get("variants", [])[:40]:
-                print(f"   shopify variant: {v.get('title')!r} sku={v.get('sku')!r} prijs={v.get('price')} beschikbaar={v.get('available')}")
+                print(f"   shopify variant: {v.get('title')!r} sku={v.get('sku')!r} barcode={v.get('barcode')!r} prijs={v.get('price')} beschikbaar={v.get('available')}")
         except Exception as e:  # noqa: BLE001 - alleen debug
             print("   shopify .js:", e)
     for m in sorted(set(re.findall(r"(?i)(?:EU|maat|size)[^<>{}]{0,12}4[5-9](?:[ .,]\d+|\s?[⅓⅔]|\s1/3|\s2/3)?", html)))[:25]:
@@ -323,6 +387,7 @@ def main() -> int:
     sku = cfg["product"].get("sku")
     colours = cfg["product"].get("colour_keywords")
     price_range = cfg["product"].get("price_range")
+    size = cfg["product"].get("size")
 
     ok = 0
     for shop in cfg["shops"]:
@@ -334,7 +399,7 @@ def main() -> int:
             except (urllib.error.URLError, TimeoutError, OSError) as e:
                 print(f"== {shop['url']}: {e}")
             continue
-        price, avail, how = check_shop(shop["url"], sku, colours, price_range)
+        price, avail, how, sstat = check_shop(shop["url"], sku, colours, price_range, size)
         if price is None:
             print(f"  {shop['name']:<18} geen prijs ({how})")
             continue
@@ -343,8 +408,11 @@ def main() -> int:
         # Eén meting per winkel per dag: vervang een eerdere van vandaag.
         out["history"] = [h for h in out["history"]
                           if not (h["date"] == today and h["shop"] == shop["id"])]
-        out["history"].append({"date": today, "shop": shop["id"], "price": price,
-                               "available": bool(avail), "source": "spider"})
+        entry = {"date": today, "shop": shop["id"], "price": price,
+                 "available": bool(avail), "source": "spider"}
+        if size:
+            entry["size"] = sstat
+        out["history"].append(entry)
         time.sleep(1.5)  # netjes blijven tegenover de winkels
 
     out["history"].sort(key=lambda h: (h["date"], h["shop"]))

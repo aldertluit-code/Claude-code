@@ -172,7 +172,7 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
       </div>
     </div>
     <aside class="best" aria-label="Laagste prijs">
-      <div class="label">Laagste prijs</div>
+      <div class="label" id="best-label">Laagste prijs</div>
       <div class="price" id="best-price">…</div>
       <div class="at" id="best-shop">&nbsp;</div>
       <a class="btn" id="best-link" href="#" target="_blank" rel="noopener">Bekijk aanbieding</a>
@@ -286,8 +286,29 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
   function newestDate() { return data.history.reduce((m, h) => (h.date > m ? h.date : m), ""); }
   function daysBefore(iso, n) { return new Date(new Date(iso).getTime() - n * 864e5).toISOString().slice(0, 10); }
 
+  // Maatstatus per meting: 'match' (jouw maat), 'missing' (jouw maat staat er niet bij),
+  // 'unknown' (winkel zegt niets over maten). Oude metingen hebben geen maatstatus.
+  function sizeLabel() { const sz = data.product.size; return sz ? (sz.display || sz.label) : ""; }
+  function sizeNote(o) {
+    if (!data.product.size || o.stale || !o.size) return "";
+    if (o.size === "match") return ` · maat ${sizeLabel()}`;
+    if (o.size === "unknown") return " · maat niet te controleren";
+    return "";
+  }
+  function stockPill(o) {
+    if (o.stale) return '<span class="pill stale">Niet actueel</span>';
+    const sz = sizeLabel();
+    if (sz && o.size === "missing") return `<span class="pill out">${sz} niet leverbaar</span>`;
+    if (sz && o.size === "match") {
+      return `<span class="pill ${o.available ? "in" : "out"}">${o.available ? `${sz} op voorraad` : `${sz} uitverkocht`}</span>`;
+    }
+    return `<span class="pill ${o.available ? "in" : "out"}">${o.available ? "Op voorraad" : "Uitverkocht"}</span>`;
+  }
+
   function renderHero(list) {
     const live = list.filter((s) => s.obs && s.obs.available);
+    const sz = data.product.size;
+    if (sz) $("best-label").textContent = `Laagste prijs in maat ${sz.display || sz.label}`;
     $("shopcount").textContent = `${list.length} winkels · ${live.length} op voorraad`;
     $("tab-count").textContent = live.length;
     if (!live.length) { $("best-price").textContent = "–"; $("best-shop").textContent = "Nergens op voorraad"; return; }
@@ -335,11 +356,9 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
       tr.innerHTML = `
         <td>
           <div class="shopname"><span class="n"></span><span class="cc"></span></div>
-          <div class="sub">${o.stale ? "Laatst gemeten" : "Gemeten"} ${dfmt.format(new Date(o.date))}</div>
+          <div class="sub">${o.stale ? "Laatst gemeten" : "Gemeten"} ${dfmt.format(new Date(o.date))}${sizeNote(o)}</div>
         </td>
-        <td class="col-stock-h">${o.stale
-          ? '<span class="pill stale">Niet actueel</span>'
-          : `<span class="pill ${o.available ? "in" : "out"}">${o.available ? "Op voorraad" : "Uitverkocht"}</span>`}</td>
+        <td class="col-stock-h">${stockPill(o)}</td>
         <td class="col-ship">${ship}</td>
         <td class="r price">${eur.format(o.price)}
           ${isBest ? '<div><span class="pill low">Laagste</span></div>' : ""}

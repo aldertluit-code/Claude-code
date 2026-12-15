@@ -41,3 +41,10 @@ Lokaal: `python3 spider/probe.py <link> [<link> ...]`.
 
 Let op: GitHub draait in de VS. Sommige winkels (o.a. Naked Copenhagen, Ecru) tonen daar dollars; de spider
 slaat zulke prijzen over in plaats van ze als euro's op te slaan.
+
+## Jouw maat
+
+`spider/shops.json` → `product.size` (nu EU 47⅓, EAN 193128591274). Winkels die maten in hun productdata zetten
+(Zalando, Sneaker District, Rezet, AFEW) worden op die maat gecontroleerd: prijs en voorraad gelden dan voor jouw maat.
+De spider herkent de maat eerst aan de EAN-code (die is bij elke winkel gelijk) en anders aan het label "47 1/3".
+Winkels zonder maatinformatie (o.a. Foot Locker, Ultimate) tonen "maat niet te controleren".

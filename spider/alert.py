@@ -64,10 +64,20 @@ def deals(threshold: float, max_age_days: int = 2) -> list[dict]:
 
 
 def body_for(found: list[dict], product: dict, threshold: float, owner: str, site: str) -> str:
-    rows = "\n".join(f"| [{d['name']}]({d['url']}) | **{eur(d['price'])}** | {d['date']} |" for d in found)
+    size = (product.get("size") or {})
+    label = size.get("display") or size.get("label")
+
+    def maat(d):
+        if not label:
+            return ""
+        return f"{label} op voorraad" if d.get("size") == "match" else "niet te controleren"
+
+    rows = "\n".join(f"| [{d['name']}]({d['url']}) | **{eur(d['price'])}** | {maat(d)} | {d['date']} |"
+                     for d in found)
+    in_size = f" in maat {label}" if label else ""
     return (
-        f"@{owner} de {product['brand']} {product['name']} ({product['colour']}) is onder je "
-        f"doelprijs van {eur(threshold)}.\n\n| Winkel | Prijs | Gemeten |\n|---|---|---|\n{rows}\n\n"
+        f"@{owner} de {product['brand']} {product['name']} ({product['colour']}) is{in_size} onder je "
+        f"doelprijs van {eur(threshold)}.\n\n| Winkel | Prijs | Jouw maat | Gemeten |\n|---|---|---|---|\n{rows}\n\n"
         f"Alle prijzen: {site}\n\n"
         "_Sluit dit issue om de alert te resetten. Zakt de prijs nog verder, dan krijg je een reactie op dit issue._"
     )
