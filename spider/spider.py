@@ -14,6 +14,7 @@ Alleen de standaardbibliotheek; geen pip install nodig.
 from __future__ import annotations
 
 import argparse
+import html as htmllib
 from collections import Counter
 import datetime as dt
 import gzip
@@ -301,6 +302,41 @@ def shopify(url: str, sku: str | None = None, colours: list[str] | None = None,
     return price, live, f"{note}: {data.get('title')}{size_note or extra}", size_status
 
 
+def woocommerce(html: str, size: dict | None) -> tuple[float | None, bool | None, str, str]:
+    """WooCommerce-winkels (o.a. Ultimate Sneaker Store) zetten voorraad en prijs per maat
+    in data-product_variations op het bestelformulier."""
+    m = re.search(r'data-product_variations="([^"]*)"', html or "")
+    if not m:
+        return None, None, "geen WooCommerce-varianten", "unknown"
+    try:
+        variations = json.loads(htmllib.unescape(m.group(1)))
+    except json.JSONDecodeError:
+        return None, None, "WooCommerce-varianten niet leesbaar (laadt via ajax)", "unknown"
+    if not isinstance(variations, list) or not variations:
+        return None, None, "WooCommerce-varianten leeg (laadt via ajax)", "unknown"
+
+    def vsize(v):
+        attrs = v.get("attributes") or {}
+        val = next((str(x) for k, x in attrs.items() if "size" in k or "maat" in k), "")
+        return norm_size(val.replace("-1-3", " 1/3").replace("-2-3", " 2/3").replace("-", " "))
+
+    rows = [(vsize(v), float(v.get("display_price") or 0), bool(v.get("is_in_stock")), str(v.get("sku") or ""))
+            for v in variations]
+    rows = [r for r in rows if r[1]]
+    if not rows:
+        return None, None, "WooCommerce: geen prijzen", "unknown"
+    if size:
+        label = norm_size(size["label"])
+        gtins = {g.lstrip("0") for g in size.get("gtin", [])}
+        hit = [r for r in rows if r[0] == label or (r[3].isdigit() and r[3].lstrip("0") in gtins)]
+        if hit:
+            return hit[0][1], hit[0][2], f"woocommerce; maat {size['label']}", "match"
+        price, _, _ = representative([r[1] for r in rows], [r[2] for r in rows])
+        return price, False, f"woocommerce; maat {size['label']} staat er niet bij", "missing"
+    price, avail, note = representative([r[1] for r in rows], [r[2] for r in rows])
+    return price, avail, f"woocommerce{note}", "unknown"
+
+
 def fetch(url: str, timeout: int = 20) -> str:
     req = urllib.request.Request(url, headers=HEADERS)
     with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -331,6 +367,10 @@ def check_shop(url: str, sku, colours, price_range=None,
             return None, None, f"meta-prijs € {price:.2f} niet bevestigd ({show})", "unknown"
         elif price is None:
             how = f"{how}; {show}"
+    if html and size and sstat == "unknown":
+        wp, wa, wh, ws = woocommerce(html, size)
+        if wp is not None and ws != "unknown":
+            price, avail, how, sstat = wp, wa, f"{how.split(';')[0]}; {wh}", ws
     if price is not None and price_range and not (price_range[0] <= price <= price_range[1]):
         return None, None, f"€ {price:.2f} valt buiten {price_range} ({how}); genegeerd", "unknown"
     return price, avail, how, sstat
@@ -366,9 +406,15 @@ def dump(url: str) -> None:
     for m in sorted(set(re.findall(r"(?i)(?:EU|maat|size)[^<>{}]{0,12}4[5-9](?:[ .,]\d+|\s?[⅓⅔]|\s1/3|\s2/3)?", html)))[:25]:
         print("   maattekst:", m)
     # Context rond maat-achtige tekst (47 1/3, 47⅓, 47.5, UK 11.5 ...) om maatdata buiten JSON-LD te vinden.
-    for m in list(re.finditer(r"47(?:[ .,]?(?:1/3|⅓|33|5))|UK ?11[.,]5|\b11[.,]5\b|193128591274", html))[:25]:
-        ctx = html[max(0, m.start() - 220):m.end() + 220].replace("\n", " ")
+    shown = 0
+    for m in re.finditer(r"47 ?(?:1/3|1\\u002F3|⅓|-1-3)|193128591274", html):
+        ctx = html[max(0, m.start() - 260):m.end() + 260].replace("\n", " ")
+        if "sizeChart" in ctx or "Grootte EU" in ctx:
+            continue
         print(f"   context: …{ctx}…")
+        shown += 1
+        if shown >= 12:
+            break
     for i, raw in enumerate(p.jsonld):
         print(f"-- JSON-LD {i} (ingekort):")
         print(raw.strip()[:2500])
