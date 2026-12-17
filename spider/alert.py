@@ -56,10 +56,14 @@ def deals(threshold: float, max_age_days: int = 2) -> list[dict]:
         if h["shop"] in shops and (h["shop"] not in latest or h["date"] >= latest[h["shop"]]["date"]):
             latest[h["shop"]] = h
     cutoff = (dt.date.today() - dt.timedelta(days=max_age_days)).isoformat()
+    # Met een ingestelde maat tellen alleen prijzen waarvan vaststaat dat ze voor jouw maat gelden.
+    # Foot Locker toonde bv. € 130 "op voorraad" terwijl alleen maat 36 2/3 die prijs had.
+    need_size = bool(data.get("product", {}).get("size"))
     out = [
         {**h, "name": shops[h["shop"]]["name"], "url": shops[h["shop"]]["url"]}
         for h in latest.values()
         if h.get("source") == "spider" and h["available"] and h["date"] >= cutoff and h["price"] < threshold
+        and (not need_size or h.get("size") == "match")
     ]
     return sorted(out, key=lambda d: d["price"])
 
@@ -71,7 +75,7 @@ def body_for(found: list[dict], product: dict, threshold: float, owner: str, sit
     def maat(d):
         if not label:
             return ""
-        return f"{label} op voorraad" if d.get("size") == "match" else "niet te controleren"
+        return f"{label} op voorraad"
 
     rows = "\n".join(f"| [{d['name']}]({d['url']}) | **{eur(d['price'])}** | {maat(d)} | {d['date']} |"
                      for d in found)

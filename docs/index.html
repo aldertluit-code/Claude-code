@@ -302,26 +302,41 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
     if (sz && o.size === "match") {
       return `<span class="pill ${o.available ? "in" : "out"}">${o.available ? `${sz} op voorraad` : `${sz} uitverkocht`}</span>`;
     }
+    if (sz && o.size === "unknown") return '<span class="pill stale">Maat onbekend</span>';
     return `<span class="pill ${o.available ? "in" : "out"}">${o.available ? "Op voorraad" : "Uitverkocht"}</span>`;
   }
 
+  // Telt mee voor "laagste prijs" en de doelprijs: op voorraad, en als er een maat is ingesteld
+  // alleen als de winkel laat zien dat het om jouw maat gaat. Foot Locker toont bv. € 130
+  // terwijl alleen maat 36 2/3 die prijs heeft.
+  function counts(s) {
+    if (!s.obs || !s.obs.available) return false;
+    return !data.product.size || s.obs.size === "match";
+  }
+
   function renderHero(list) {
-    const live = list.filter((s) => s.obs && s.obs.available);
+    const live = list.filter(counts);
     const sz = data.product.size;
     if (sz) $("best-label").textContent = `Laagste prijs in maat ${sz.display || sz.label}`;
-    $("shopcount").textContent = `${list.length} winkels · ${live.length} op voorraad`;
+    $("shopcount").textContent = `${list.length} winkels · ${live.length} ${sz ? `met ${sizeLabel()} ` : ""}op voorraad`;
     $("tab-count").textContent = live.length;
-    if (!live.length) { $("best-price").textContent = "–"; $("best-shop").textContent = "Nergens op voorraad"; return; }
+    if (!live.length) {
+      $("best-price").textContent = "–";
+      $("best-shop").textContent = sz ? `Maat ${sizeLabel()} is nergens aantoonbaar op voorraad` : "Nergens op voorraad";
+      $("best-link").hidden = true; $("spread").textContent = "";
+      return;
+    }
+    $("best-link").hidden = false;
     live.sort((a, b) => a.obs.price - b.obs.price);
     const best = live[0], worst = live[live.length - 1];
     $("best-price").textContent = eur.format(best.obs.price);
     $("best-shop").innerHTML = `bij <b></b>`;
     $("best-shop").querySelector("b").textContent = best.name;
-    if (sz && best.obs.size !== "match") $("best-shop").append(" (maat niet te controleren)");
     $("best-link").href = best.url;
     const diff = worst.obs.price - best.obs.price;
     $("spread").textContent = diff > 0
       ? `Tot ${eur.format(diff)} goedkoper dan de duurste winkel`
+      : live.length === 1 ? (sz ? `Enige winkel met maat ${sizeLabel()} op voorraad` : "Enige winkel met voorraad")
       : "Alle winkels rekenen dezelfde prijs";
   }
 
@@ -330,7 +345,7 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
     const onlyNL = $("f-nl").checked;
     const sort = $("f-sort").value;
     const target = parseFloat($("f-target").value);
-    const live = list.filter((s) => s.obs && s.obs.available).map((s) => s.obs.price);
+    const live = list.filter(counts).map((s) => s.obs.price);
     const min = live.length ? Math.min(...live) : null;
 
     let rows = list.filter((s) => s.obs)
@@ -348,8 +363,8 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
     }
     for (const s of rows) {
       const o = s.obs;
-      const isBest = o.available && o.price === min;
-      const hitsTarget = o.available && !isNaN(target) && o.price <= target;
+      const isBest = counts(s) && o.price === min;
+      const hitsTarget = counts(s) && !isNaN(target) && o.price <= target;
       const tr = document.createElement("tr");
       if (!o.available) tr.className = "is-out";
       if (isBest) tr.classList.add("is-best");
