@@ -1006,7 +1006,55 @@
       "available": false,
       "source": "spider",
       "size": "match"
+    },
+    {
+      "date": "2026-12-19",
+      "shop": "afew",
+      "price": 179.99,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-19",
+      "shop": "footlocker",
+      "price": 130.0,
+      "available": true,
+      "source": "spider",
+      "size": "unknown"
+    },
+    {
+      "date": "2026-12-19",
+      "shop": "rezet",
+      "price": 185.95,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-19",
+      "shop": "sneakerdistrict",
+      "price": 180.0,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-19",
+      "shop": "ultimate",
+      "price": 179.95,
+      "available": true,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-19",
+      "shop": "zalando",
+      "price": 174.95,
+      "available": false,
+      "source": "spider",
+      "size": "match"
     }
   ],
-  "updated": "2026-12-18T11:25+00:00"
+  "updated": "2026-12-19T10:50+00:00"
 }
