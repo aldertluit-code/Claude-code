@@ -1054,7 +1054,39 @@
       "available": false,
       "source": "spider",
       "size": "match"
+    },
+    {
+      "date": "2026-12-20",
+      "shop": "afew",
+      "price": 179.99,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-20",
+      "shop": "rezet",
+      "price": 185.95,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-20",
+      "shop": "ultimate",
+      "price": 179.95,
+      "available": true,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-20",
+      "shop": "zalando",
+      "price": 174.95,
+      "available": false,
+      "source": "spider",
+      "size": "match"
     }
   ],
-  "updated": "2026-12-19T10:50+00:00"
+  "updated": "2026-12-20T10:54+00:00"
 }
