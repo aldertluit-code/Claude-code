@@ -395,6 +395,17 @@ def dump(url: str) -> None:
                 print(f"   {t}: name={node.get('name')!r} color={node.get('color')!r} size={node.get('size')!r} "
                       f"sku={node.get('sku')!r} gtin={node.get('gtin13') or node.get('gtin')!r} "
                       f"offers={[(o.get('price'), str(o.get('availability', ''))[-12:], o.get('sku'), o.get('name')) for o in offers]}")
+    # Cache-headers: krijgt de spider een gecachte (mogelijk verouderde) pagina?
+    try:
+        req = urllib.request.Request(url, headers=HEADERS, method="HEAD")
+        with urllib.request.urlopen(req, timeout=20) as r:
+            hdr = {k.lower(): v for k, v in r.headers.items()}
+        print("   headers:", {k: v for k, v in hdr.items() if any(w in k for w in
+              ("cache", "age", "date", "last-modified", "expires", "cf-", "x-", "server"))})
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        print("   headers:", e)
+    for m in re.finditer(r"(?i)(antwerp\w*|brussel\w*|online\s*:|store stock|winkelvoorraad|cached|wp rocket|litespeed)", html):
+        print(f"   winkeltekst: …{html[max(0, m.start() - 120):m.end() + 160]}…".replace("\n", " "))
     wm = re.search(r'data-product_variations="([^"]*)"', html)
     if wm:
         try:
