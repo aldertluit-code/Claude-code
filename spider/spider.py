@@ -395,6 +395,22 @@ def dump(url: str) -> None:
                 print(f"   {t}: name={node.get('name')!r} color={node.get('color')!r} size={node.get('size')!r} "
                       f"sku={node.get('sku')!r} gtin={node.get('gtin13') or node.get('gtin')!r} "
                       f"offers={[(o.get('price'), str(o.get('availability', ''))[-12:], o.get('sku'), o.get('name')) for o in offers]}")
+    wm = re.search(r'data-product_variations="([^"]*)"', html)
+    if wm:
+        try:
+            for v in json.loads(htmllib.unescape(wm.group(1))) or []:
+                avail = re.sub(r"<[^>]+>", "", str(v.get("availability_html", ""))).strip()
+                print(f"   woo variant: {v.get('attributes')} in_stock={v.get('is_in_stock')} "
+                      f"max_qty={v.get('max_qty')!r} purchasable={v.get('is_purchasable')} "
+                      f"active={v.get('variation_is_active')} prijs={v.get('display_price')} "
+                      f"tekst={avail!r} sku={v.get('sku')!r} id={v.get('variation_id')}")
+        except (json.JSONDecodeError, TypeError) as e:
+            print("   woo varianten niet leesbaar:", e)
+    # Maatknoppen zoals de site ze toont (WooCommerce-swatches): uitgeschakelde maten
+    for m in re.finditer(r'<(?:input|span|li|div|a)[^>]*(?:pa_size|attribute_pa_size|data-value|swatch)[^>]*>', html):
+        tag = m.group(0)
+        if "47" in tag or "disabled" in tag or "out" in tag:
+            print("   maatknop:", tag[:240])
     if "/products/" in url:
         try:
             js = json.loads(fetch(url.split("?")[0].rstrip("/") + ".js"))
