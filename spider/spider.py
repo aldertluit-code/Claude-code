@@ -404,8 +404,9 @@ def dump(url: str) -> None:
               ("cache", "age", "date", "last-modified", "expires", "cf-", "x-", "server"))})
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         print("   headers:", e)
-    for m in re.finditer(r"(?i)(antwerp\w*|brussel\w*|online\s*:|store stock|winkelvoorraad|cached|wp rocket|litespeed)", html):
-        print(f"   winkeltekst: …{html[max(0, m.start() - 120):m.end() + 160]}…".replace("\n", " "))
+    am = re.search(r"var mmAvailabilityData\s*=\s*(\{.*?\});", html)
+    if am:
+        print("   winkelvoorraad per variant-id:", am.group(1)[:1500])
     wm = re.search(r'data-product_variations="([^"]*)"', html)
     if wm:
         try:

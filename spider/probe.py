@@ -12,6 +12,10 @@ from spider import CONFIG, check_shop  # noqa: E402
 
 product = json.loads(CONFIG.read_text())["product"]
 for url in sys.argv[1:]:
+    if url.startswith("dump:"):  # volledige debug-uitvoer voor een willekeurige link
+        from spider import dump
+        dump(url[5:])
+        continue
     price, avail, how, sstat = check_shop(url, product.get("sku"), product.get("colour_keywords"),
                                           product.get("price_range"), product.get("size"))
     status = f"€ {price:.2f} {'op voorraad' if avail else 'uitverkocht/onbekend'}" if price else "GEEN PRIJS"
