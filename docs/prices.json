@@ -92,6 +92,13 @@
       "country": "DK",
       "shipping": null,
       "url": "https://rezetstore.com/en-it/products/salomon-xt-6-black-pantone-tap-s-l41086600"
+    },
+    {
+      "id": "footshop",
+      "name": "Footshop",
+      "country": "CZ",
+      "shipping": null,
+      "url": "https://www.footshop.eu/en/mens-shoes/52359-salomon-xt-6-black-black-phantom.html"
     }
   ],
   "history": [
@@ -1185,6 +1192,14 @@
     },
     {
       "date": "2026-12-23",
+      "shop": "footshop",
+      "price": 180.0,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-23",
       "shop": "rezet",
       "price": 185.95,
       "available": false,
@@ -1216,5 +1231,5 @@
       "size": "match"
     }
   ],
-  "updated": "2026-12-23T12:24+00:00"
+  "updated": "2026-12-23T13:10+00:00"
 }
