@@ -1,6 +1,7 @@
 # Prijsradar
 
-Een kleine prijsvergelijker in pricewatch-stijl voor de **Salomon XT-6 Black/Black/Phantom** (L41086600).
+Een kleine prijsvergelijker in pricewatch-stijl voor de **Salomon XT-6 Black/Black/Phantom** (L41086600)
+en de **XT-6 Expanse Black/Ebony/Magnet** (L41741300), met een vergelijking tussen XT-6, Expanse en GTX.
 
 - `docs/index.html` – de pagina (prijzen per winkel, prijshistorie, specificaties). Leest `docs/prices.json`.
 - `spider/spider.py` – de spider. Haalt elke productpagina uit `spider/shops.json` op, leest prijs en voorraad
@@ -17,6 +18,20 @@ python3 -m http.server -d docs    # open http://localhost:8000
 ## Publiceren
 
 Zet GitHub Pages aan op deze branch met map `/docs`. Elke spider-run werkt de grafiek dan automatisch bij.
+
+## Meerdere schoenen
+
+`docs/products.json` somt de gevolgde schoenen op. Elke schoen heeft een eigen instellingenbestand
+(`spider/shops.json`, `spider/expanse.json`) en databestand (`docs/prices.json`, `docs/expanse.json`), en eigen alerts
+(labels `prijsalert` en `prijsalert-expanse`).
+
+## Kleur- en modelfilter
+
+- `colour_keywords`: de hoofdkleur, dus het eerste deel van de kleurnaam, moet een van deze woorden bevatten.
+  "Black/Black/Phantom" en "Zwart" tellen mee, "Vanilla Ice/Almond Milk/Black" niet.
+- `model.exclude`: staat zo'n woord in de productnaam (bv. "expanse"), dan is het een andere schoen.
+- Noemt een pagina nergens een kleur of artikelnummer, dan wordt de winkel afgewezen. Heb je de link zelf
+  gecontroleerd, zet dan `"colour_checked": "<kleur>"` bij de winkel.
 
 ## Winkel toevoegen
 
@@ -43,9 +58,8 @@ Let op: GitHub draait in de VS. Sommige winkels (o.a. Naked Copenhagen, Ecru) to
 slaat zulke prijzen over in plaats van ze als euro's op te slaan. Soms helpt een andere taalversie van de
 winkel: bij SVD geeft `/en/` dollars, `/es/` euro's.
 
-Noemt een winkel de kleur anders (SVD: "Black" of "Negro" in plaats van "Black/Phantom"), geef die winkel in
-`shops.json` een eigen `"colour_keywords"`. Het artikelnummer en de EAN blijven bewaken dat het de juiste schoen is.
-Testen met een eigen kleurfilter: `kleur=black,negro@<link>`.
+Een winkel kan ook een eigen `"colour_keywords"` krijgen. Testen met een eigen kleurfilter: `kleur=black,negro@<link>`.
+Testen tegen de Expanse: zet `product=expanse` voor de links.
 
 ## Jouw maat
 
