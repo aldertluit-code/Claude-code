@@ -30,7 +30,9 @@
     "size": {
       "label": "47 1/3",
       "display": "47⅓",
-      "gtin": []
+      "gtin": [
+        "195751547918"
+      ]
     },
     "specs": [
       [
@@ -48,6 +50,10 @@
       [
         "Artikelnummer",
         "L47450600"
+      ],
+      [
+        "EAN maat 47⅓",
+        "195751547918"
       ],
       [
         "Doelgroep",
@@ -131,13 +137,6 @@
       "url": "https://www.sivasdescalzo.com/es/p/xt-6-gtx-l47450600"
     },
     {
-      "id": "overkill",
-      "name": "Overkill",
-      "country": "DE",
-      "shipping": null,
-      "url": "https://www.overkillshop.com/products/salomon-xt-6-gtx-474506-black-black-footwear-silver"
-    },
-    {
       "id": "sns",
       "name": "Sneakersnstuff",
       "country": "SE",
@@ -159,39 +158,11 @@
       "url": "https://www.snipes.com/nl-nl/p/salomon-xt-6-gtx-zwart-93787"
     },
     {
-      "id": "coef",
-      "name": "Coef",
-      "country": "NL",
-      "shipping": null,
-      "url": "https://coef.nl/salomon-xt-6-gtx-zwart-00031626"
-    },
-    {
-      "id": "end",
-      "name": "END.",
-      "country": "GB",
-      "shipping": null,
-      "url": "https://www.endclothing.com/eu/salomon-xt-6-gtx-l47450600.html"
-    },
-    {
-      "id": "family3",
-      "name": "Family 3.0",
-      "country": "EU",
-      "shipping": null,
-      "url": "https://www.family3-0.com/en/products/salomon-xt-6-gtx-l47450600-blackblackftwsilver"
-    },
-    {
       "id": "empr",
       "name": "EMPR",
       "country": "EU",
       "shipping": null,
       "url": "https://empr.store/en/products/salomon-sportstyle-xt-6-gtx-black-black-silver-en"
-    },
-    {
-      "id": "asphaltgold",
-      "name": "Asphaltgold",
-      "country": "DE",
-      "shipping": null,
-      "url": "https://www.asphaltgold.com/en/products/salomon-xt-6-gtx-black-black-footwear-silver"
     }
   ]
 }

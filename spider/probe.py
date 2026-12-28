@@ -22,7 +22,10 @@ current = next(iter(products))
 for arg in sys.argv[1:]:
     if arg.startswith("dump:"):
         from spider import dump
-        dump(arg[5:])
+        try:
+            dump(arg[5:])
+        except OSError as e:
+            print(f"== {arg[5:]}: {e}")
         continue
     if arg.startswith("product="):
         current = arg.split("=", 1)[1]
