@@ -7,7 +7,12 @@
     "sku": "L41086600",
     "category": "Sneakers laag · Unisex",
     "colour_keywords": [
-      "phantom"
+      "black",
+      "zwart",
+      "negro",
+      "schwarz",
+      "noir",
+      "nero"
     ],
     "alert_below": 150,
     "price_range": [
@@ -20,7 +25,84 @@
       "gtin": [
         "193128591274"
       ]
-    }
+    },
+    "model": {
+      "regex": "xt[\\s-]?6(?!\\d)",
+      "exclude": [
+        "expanse",
+        "gtx",
+        "gore-tex",
+        "mindful",
+        "kids",
+        "junior"
+      ]
+    },
+    "specs": [
+      [
+        "Merk",
+        "Salomon (Sportstyle-lijn)"
+      ],
+      [
+        "Model",
+        "XT-6"
+      ],
+      [
+        "Kleur",
+        "Black / Black / Phantom"
+      ],
+      [
+        "Artikelnummer",
+        "L41086600"
+      ],
+      [
+        "EAN maat 47⅓",
+        "193128591274"
+      ],
+      [
+        "Zalando-artikel",
+        "SA515O001-Q11"
+      ],
+      [
+        "Doelgroep",
+        "Unisex"
+      ],
+      [
+        "Type",
+        "Sneaker laag, afgeleid van een trailrunschoen"
+      ],
+      [
+        "Sluiting",
+        "Quicklace snelvetersysteem"
+      ],
+      [
+        "Bovenwerk",
+        "Textiel mesh met synthetische overlays (SensiFit)"
+      ],
+      [
+        "Stabiliteit",
+        "Agile Chassis System"
+      ],
+      [
+        "Tussenzool",
+        "EnergyCell+"
+      ],
+      [
+        "Loopzool",
+        "Contagrip-rubber"
+      ],
+      [
+        "Pasvorm",
+        "Winkels geven tegenstrijdig advies (normale maat of een halve maat groter). Check de maattabel van de winkel."
+      ],
+      [
+        "Gewicht",
+        "± 365 g (Salomon VS: 13 oz)"
+      ],
+      [
+        "Drop",
+        "10 mm"
+      ]
+    ]
   },
   "shops": [
     {
@@ -105,11 +187,7 @@
       "name": "SVD (Sivasdescalzo)",
       "country": "ES",
       "shipping": null,
-      "colour_keywords": [
-        "black",
-        "negro"
-      ],
-      "note": "SVD noemt de kleur 'Black'/'Negro'; artikelnummer L41086600 en EAN bewaken dat het de juiste schoen is. Spaanse pagina omdat de Engelse dollars toont aan de spider.",
+      "note": "SVD noemt de kleur 'Black'/'Negro'. Spaanse pagina omdat de Engelse dollars toont aan de spider.",
       "url": "https://www.sivasdescalzo.com/es/p/xt-6-advanced-l41086600"
     }
   ]

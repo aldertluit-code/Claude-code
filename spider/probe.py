@@ -2,29 +2,42 @@
 """Test of de spider een prijs uit een of meer productlinks haalt, zonder iets op te slaan.
 
     python3 spider/probe.py <url> [<url> ...]
+    python3 spider/probe.py product=expanse <url>          # test tegen de XT-6 Expanse
+    python3 spider/probe.py kleur=black,negro@<url>       # eigen kleurfilter
+    python3 spider/probe.py dump:<url>                    # volledige debug-uitvoer
+
+Een link die al in een productbestand staat, wordt met de instellingen van die winkel getest.
+Zonder product= wordt een nieuwe link tegen de gewone XT-6 getest.
 """
-import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from spider import CONFIG, check_shop  # noqa: E402
+from spider import check_shop, load_products  # noqa: E402
 
-cfg = json.loads(CONFIG.read_text())
-product = cfg["product"]
-# Een winkel met een eigen kleurfilter (zoals SVD: "Black") wordt met dat filter getest;
-# "kleur=<woord>,<woord>@<url>" test een nieuwe winkel met dat kleurfilter.
-shop_colours = {s["url"].split("?")[0]: s["colour_keywords"] for s in cfg["shops"] if "colour_keywords" in s}
-for url in sys.argv[1:]:
-    if url.startswith("dump:"):  # volledige debug-uitvoer voor een willekeurige link
+products = {p["id"]: p for p in load_products()}
+known = {s["url"].split("?")[0]: (pid, s) for pid, p in products.items() for s in p["cfg"]["shops"]}
+current = next(iter(products))
+
+for arg in sys.argv[1:]:
+    if arg.startswith("dump:"):
         from spider import dump
-        dump(url[5:])
+        dump(arg[5:])
         continue
-    colours = shop_colours.get(url.split("?")[0], product.get("colour_keywords"))
-    if url.startswith("kleur=") and "@" in url:
-        spec, url = url[6:].split("@", 1)
+    if arg.startswith("product="):
+        current = arg.split("=", 1)[1]
+        if current not in products:
+            sys.exit(f"Onbekend product '{current}'; kies uit {', '.join(products)}")
+        continue
+    url, colours, pid, shop = arg, None, current, {}
+    if arg.startswith("kleur=") and "@" in arg:
+        spec, url = arg[6:].split("@", 1)
         colours = [c.strip() for c in spec.split(",") if c.strip()]
-    price, avail, how, sstat = check_shop(url, product.get("sku"), colours,
-                                          product.get("price_range"), product.get("size"))
+    if url.split("?")[0] in known:
+        pid, shop = known[url.split("?")[0]]
+    p = products[pid]["cfg"]["product"]
+    if colours is None:
+        colours = None if shop.get("colour_checked") else shop.get("colour_keywords", p.get("colour_keywords"))
+    price, avail, how, sstat = check_shop(url, p.get("sku"), colours, p.get("price_range"), p.get("size"), p.get("model"))
     status = f"€ {price:.2f} {'op voorraad' if avail else 'uitverkocht/onbekend'}" if price else "GEEN PRIJS"
-    print(f"{status:<28} {url}\n{'':<28} {how} [maat: {sstat}]")
+    print(f"{status:<28} [{pid}] {url}\n{'':<28} {how} [maat: {sstat}]")

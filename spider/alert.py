@@ -22,8 +22,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CONFIG = ROOT / "spider" / "shops.json"
-PRICES = ROOT / "docs" / "prices.json"
+PRODUCTS = ROOT / "docs" / "products.json"
 LABEL = "prijsalert"
 STOCK_LABEL = "voorraadalert"
 
@@ -47,9 +46,9 @@ def eur(x: float) -> str:
     return f"€ {x:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def deals(threshold: float, max_age_days: int = 2) -> list[dict]:
+def deals(prices: Path, threshold: float, max_age_days: int = 2) -> list[dict]:
     """Recente metingen per winkel die op voorraad zijn en onder de drempel zitten."""
-    data = json.loads(PRICES.read_text())
+    data = json.loads(prices.read_text())
     shops = {s["id"]: s for s in data["shops"]}
     latest: dict[str, dict] = {}
     for h in data["history"]:
@@ -88,9 +87,9 @@ def body_for(found: list[dict], product: dict, threshold: float, owner: str, sit
     )
 
 
-def back_in_stock(max_age_days: int = 2) -> list[dict]:
+def back_in_stock(prices: Path, max_age_days: int = 2) -> list[dict]:
     """Winkels waar jouw maat nu op voorraad is en bij de vorige maatcontrole niet (of nog nooit gecontroleerd)."""
-    data = json.loads(PRICES.read_text())
+    data = json.loads(prices.read_text())
     shops = {s["id"]: s for s in data["shops"]}
     cutoff = (dt.date.today() - dt.timedelta(days=max_age_days)).isoformat()
     out = []
@@ -125,12 +124,12 @@ def post_alert(label: str, title: str, body: str, comment_prefix: str, dry_run: 
         print(f"Nieuw alert-issue: {issue['html_url']}")
 
 
-def stock_alert(product: dict, owner: str, site: str, dry_run: bool) -> None:
+def stock_alert(product: dict, prices: Path, label_name: str, owner: str, site: str, dry_run: bool) -> None:
     size = product.get("size") or {}
     label = size.get("display") or size.get("label")
     if not label:
         return
-    found = back_in_stock()
+    found = back_in_stock(prices)
     if not found:
         print(f"Maat {label} nergens opnieuw op voorraad; geen voorraadmail.")
         return
@@ -142,15 +141,15 @@ def stock_alert(product: dict, owner: str, site: str, dry_run: bool) -> None:
             f"Alle prijzen: {site}\n\n"
             "_Winkels zonder maatinformatie (o.a. Foot Locker) kan de spider niet controleren; die staan hier niet bij. "
             "Sluit dit issue als je het gezien hebt; komt je maat later ergens anders terug, dan krijg je een nieuwe mail._")
-    post_alert(STOCK_LABEL, title, body, "Ook op voorraad:\n\n", dry_run)
+    post_alert(label_name, title, body, "Ook op voorraad:\n\n", dry_run)
 
 
-def price_alert(product: dict, owner: str, site: str, dry_run: bool) -> None:
+def price_alert(product: dict, prices: Path, label_name: str, owner: str, site: str, dry_run: bool) -> None:
     threshold = float(product.get("alert_below", 0))
     if not threshold:
         print("Geen alert_below ingesteld; geen prijsalert.")
         return
-    found = deals(threshold)
+    found = deals(prices, threshold)
     if not found:
         print(f"Nergens onder {eur(threshold)}; geen prijsalert.")
         return
@@ -158,14 +157,14 @@ def price_alert(product: dict, owner: str, site: str, dry_run: bool) -> None:
     title = f"{product['brand']} {product['name']} nu {eur(best['price'])} bij {best['name']}"
     body = body_for(found, product, threshold, owner, site)
     if not dry_run:
-        open_alerts = api("GET", f"/issues?state=open&labels={LABEL}&per_page=10") or []
+        open_alerts = api("GET", f"/issues?state=open&labels={label_name}&per_page=10") or []
         if open_alerts:
             m = re.search(r"€ ([\d.]+,\d{2})", open_alerts[0]["title"])
             last = float(m.group(1).replace(".", "").replace(",", ".")) if m else float("inf")
             if best["price"] >= last:
                 print(f"Al gemeld in {open_alerts[0]['html_url']} (laatst {eur(last)}); geen nieuwe mail.")
                 return
-    post_alert(LABEL, title, body, "Nog lager!\n\n", dry_run)
+    post_alert(label_name, title, body, "Nog lager!\n\n", dry_run)
 
 
 def main() -> int:
@@ -174,7 +173,8 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="niets naar GitHub sturen")
     args = ap.parse_args()
 
-    product = json.loads(CONFIG.read_text())["product"]
+    registry = json.loads(PRODUCTS.read_text())
+    product = json.loads((ROOT / registry[0]["config"]).read_text())["product"]
     owner = os.environ.get("GITHUB_REPOSITORY_OWNER", "eigenaar")
     repo = os.environ.get("GITHUB_REPOSITORY", "eigenaar/repo")
     site = f"https://{owner.lower()}.github.io/{repo.split('/')[-1]}/"
@@ -193,8 +193,17 @@ def main() -> int:
         print(f"Testmelding verstuurd: {issue['html_url']}")
         return 0
 
-    price_alert(product, owner, site, args.dry_run)
-    stock_alert(product, owner, site, args.dry_run)
+    for i, reg in enumerate(registry):
+        product = json.loads((ROOT / reg["config"]).read_text())["product"]
+        prices = ROOT / "docs" / reg["data"]
+        if not prices.exists():
+            continue
+        # De eerste schoen houdt de oude labels (lopende issues blijven werken); de andere krijgen een eigen label.
+        suffix = "" if i == 0 else f"-{reg['id']}"
+        page = site if i == 0 else f"{site}?p={reg['id']}"
+        print(f"== {product['brand']} {product['name']}")
+        price_alert(product, prices, LABEL + suffix, owner, page, args.dry_run)
+        stock_alert(product, prices, STOCK_LABEL + suffix, owner, page, args.dry_run)
     return 0
 
 

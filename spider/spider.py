@@ -28,8 +28,9 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CONFIG = ROOT / "spider" / "shops.json"
+CONFIG = ROOT / "spider" / "shops.json"      # de gewone XT-6
 OUTPUT = ROOT / "docs" / "prices.json"
+PRODUCTS = ROOT / "docs" / "products.json"   # alle gevolgde schoenen
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
@@ -142,12 +143,33 @@ def size_aware(node: dict) -> bool:
         str(node.get(k) or "").isdigit() for k in ("gtin", "gtin13", "gtin12", "gtin14", "gtin8", "ean", "barcode"))
 
 
+DEFAULT_MODEL = {"regex": r"xt[\s-]?6(?!\d)", "exclude": []}
+
+
+def colour_ok(colour, keywords: list[str]) -> bool:
+    """Is de hoofdkleur (het eerste deel van 'Black/Black/Phantom', 'Black-Carbon') een van de gezochte?
+
+    Zo telt 'Black/Black/Phantom' wel mee en 'Vanilla Ice/Almond Milk/Black' niet."""
+    first = re.split(r"\s*[/,&+|]\s*|\s+-\s+|-", str(colour).strip().lower())[0]
+    return any(k.lower() in first for k in keywords)
+
+
+def excluded(text, model: dict | None) -> str | None:
+    """Geeft het woord terug waardoor dit een ander model is (bv. 'expanse' bij de gewone XT-6)."""
+    t = str(text or "").lower()
+    return next((w for w in (model or DEFAULT_MODEL).get("exclude", []) if w.lower() in t), None)
+
+
 def extract(html: str, sku: str | None = None, colours: list[str] | None = None,
-            size: dict | None = None) -> tuple[float | None, bool | None, str, str]:
+            size: dict | None = None, model: dict | None = None) -> tuple[float | None, bool | None, str, str]:
     """Geeft (prijs in EUR, op voorraad, uitleg, maatstatus) terug.
 
     maatstatus: 'match' (prijs/voorraad van jouw maat), 'missing' (winkel toont maten,
-    maar niet die van jou), 'unknown' (pagina zegt niets over maten)."""
+    maar niet die van jou), 'unknown' (pagina zegt niets over maten).
+
+    Een uitleg die met 'afgewezen' begint betekent: dit is aantoonbaar een andere kleur of
+    een ander model; dan probeert check_shop ook geen andere bronnen meer.
+    colours=None: de kleur van deze link is met de hand gecontroleerd."""
     p = _PageParser()
     p.feed(html)
 
@@ -166,23 +188,40 @@ def extract(html: str, sku: str | None = None, colours: list[str] | None = None,
             elif ("Offer" in types or "AggregateOffer" in types) and not products:
                 loose_offers.append(node)
 
+    model = model or DEFAULT_MODEL
+    model_re = re.compile(model.get("regex") or DEFAULT_MODEL["regex"], re.I)
+    titles = " ".join(str(p.meta.get(k, "")) for k in ("og:title", "twitter:title"))
+
     def matches(prod) -> bool:
+        if excluded(prod.get("name"), model):
+            return False
         blob = " ".join(str(prod.get(k, "")) for k in ("sku", "mpn", "productID", "name", "model")).lower()
         blob += " " + json.dumps(prod.get("hasVariant", ""))[:5000].lower()
-        return bool((sku and sku.lower() in blob) or re.search(r"xt[\s-]?6(?!\d)", blob))
+        return bool((sku and sku.lower() in blob) or model_re.search(blob))
 
     # Alleen offers van het juiste product, niet van "ook bekeken"-blokken.
+    named = [pr for pr in products if pr.get("name")]
     chosen = [pr for pr in products if matches(pr)]
+    if named and not chosen:
+        other = next((excluded(pr.get("name"), model) for pr in named if excluded(pr.get("name"), model)), None)
+        if other:
+            return None, None, f"afgewezen: ander model ('{other}' in de naam: {named[0].get('name')})", "unknown"
 
     # Winkels als Foot Locker zetten alle kleuren als los product op de pagina.
-    # Staat er een kleur bij, dan tellen alleen varianten in de gezochte kleur.
+    # Staat er een kleur bij, dan tellen alleen varianten waarvan de hoofdkleur klopt.
     with_colour = [pr for pr in chosen if pr.get("color")]
     if colours and with_colour:
-        chosen = [pr for pr in with_colour
-                  if any(c.lower() in str(pr["color"]).lower() for c in colours)]
+        chosen = [pr for pr in with_colour if colour_ok(pr["color"], colours)]
         if not chosen:
             seen = sorted({str(pr["color"]) for pr in with_colour})
-            return None, None, f"geen variant in kleur {colours}; wel: {seen}", "unknown"
+            return None, None, f"afgewezen: hoofdkleur niet {'/'.join(colours[:2])}; wel: {seen}", "unknown"
+    elif colours and chosen:
+        # Geen kleur in de productdata: dan moet de kleur of het artikelnummer in de naam of
+        # paginatitel staan. Anders weten we niet welke kleur dit is.
+        text = (" ".join(str(pr.get("name", "")) for pr in chosen) + " " + titles).lower()
+        by_sku = sku and (sku.lower() in text or any(sku.lower() in json.dumps(pr).lower() for pr in chosen))
+        if not (by_sku or any(c.lower() in text for c in colours)):
+            return None, None, "kleur niet te controleren (geen kleur of artikelnummer in productdata of titel)", "unknown"
     product_name = (min((pr.get("name", "?") for pr in chosen), key=len) if chosen else None)
     offers = [n for pr in chosen for n in _walk(pr)
               if isinstance(n, dict) and n.get("@type") in ("Offer", "AggregateOffer")]
@@ -230,6 +269,12 @@ def extract(html: str, sku: str | None = None, colours: list[str] | None = None,
         return price, avail, f"json-ld: {product_name or 'losse offers'}{note}", size_status
 
     # Fallback: Open Graph / product-meta / microdata
+    if colours and not chosen:
+        t = titles.lower()
+        if excluded(t, model):
+            return None, None, f"afgewezen: ander model (paginatitel: {titles.strip()[:80]})", "unknown"
+        if not ((sku and sku.lower() in t) or any(c.lower() in t for c in colours)):
+            return None, None, "kleur niet te controleren (geen productdata; paginatitel noemt kleur noch artikelnummer)", "unknown"
     meta_cur = (p.meta.get("product:price:currency") or p.meta.get("og:price:currency")
                 or p.meta.get("itemprop:pricecurrency") or p.meta.get("pricecurrency") or "").upper()
     if meta_cur and meta_cur != "EUR":
@@ -252,7 +297,8 @@ def extract(html: str, sku: str | None = None, colours: list[str] | None = None,
 
 
 def shopify(url: str, sku: str | None = None, colours: list[str] | None = None,
-            html: str | None = None, size: dict | None = None) -> tuple[float | None, bool | None, str, str]:
+            html: str | None = None, size: dict | None = None,
+            model: dict | None = None) -> tuple[float | None, bool | None, str, str]:
     """Shopify-winkels geven productdata als JSON op <product-url>.js.
 
     Controleert dat het om de juiste schoen en kleur gaat en dat de winkel in
@@ -274,17 +320,18 @@ def shopify(url: str, sku: str | None = None, colours: list[str] | None = None,
     if currency and currency != "EUR":
         return None, None, f"shopify: winkel rekent in {currency}", "unknown"
 
+    if excluded(data.get("title"), model):
+        return None, None, f"afgewezen: ander model (shopify: '{data.get('title')}')", "unknown"
     variants = data.get("variants") or []
     blob = " ".join([str(data.get(k, "")) for k in ("title", "handle", "vendor")]
                     + [str(t) for t in data.get("tags", [])]
                     + [f"{v.get('title', '')} {v.get('sku', '')}" for v in variants]).lower()
-    if not ((sku and sku.lower() in blob) or (colours and any(c.lower() in blob for c in colours))):
+    if colours is not None and not ((sku and sku.lower() in blob) or any(c.lower() in blob for c in colours)):
         return None, None, f"shopify: '{data.get('title')}' lijkt een ander product of andere kleur", "unknown"
 
     # Hebben de varianten zelf een kleur, houd dan alleen de gezochte kleur over.
     if colours:
-        coloured = [v for v in variants if any(c.lower() in f"{v.get('title', '')} {v.get('sku', '')}".lower()
-                                               for c in colours)]
+        coloured = [v for v in variants if colour_ok(v.get("title", ""), colours)]
         variants = coloured or variants
 
     size_status, size_note = "unknown", ""
@@ -353,26 +400,30 @@ def fetch(url: str, timeout: int = 20) -> str:
 
 
 def check_shop(url: str, sku, colours, price_range=None,
-               size: dict | None = None) -> tuple[float | None, bool | None, str, str]:
+               size: dict | None = None, model: dict | None = None) -> tuple[float | None, bool | None, str, str]:
     """Probeer JSON-LD/meta, daarna Shopify. Prijzen buiten price_range worden genegeerd."""
     html = None
     try:
         html = fetch(url)
-        price, avail, how, sstat = extract(html, sku, colours, size)
+        price, avail, how, sstat = extract(html, sku, colours, size, model)
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         price, avail, how, sstat = None, None, f"fout: {e}", "unknown"
+    if how.startswith("afgewezen"):
+        return None, None, how, "unknown"
     # Shopify-data is beter dan een losse meta-tag (voorraad per maat, kleur- en valutacheck),
     # en vult JSON-LD aan als die niets over maten zegt.
     from_jsonld = price is not None and how.startswith("json-ld")
     if "/products/" in url and (not from_jsonld or (size and sstat == "unknown")):
-        sp, sa, show, sst = shopify(url, sku, colours, html, size)
+        sp, sa, show, sst = shopify(url, sku, colours, html, size, model)
+        if show.startswith("afgewezen"):
+            return None, None, show, "unknown"
         if sp is not None and (not from_jsonld or sst != "unknown"):
             price, avail, how, sstat = sp, sa, show, sst
         elif price is not None and not from_jsonld:
             return None, None, f"meta-prijs € {price:.2f} niet bevestigd ({show})", "unknown"
         elif price is None:
             how = f"{how}; {show}"
-    if html and size and sstat == "unknown":
+    if html and size and sstat == "unknown" and price is not None:
         wp, wa, wh, ws = woocommerce(html, size)
         if wp is not None and ws != "unknown":
             price, avail, how, sstat = wp, wa, f"{how.split(';')[0]}; {wh}", ws
@@ -456,33 +507,36 @@ def dump(url: str) -> None:
         print("   kleurtekst:", m)
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--only", help="alleen deze winkel-id")
-    ap.add_argument("--dump", action="store_true", help="toon de JSON-LD van de pagina (debug)")
-    args = ap.parse_args()
+def load_products() -> list[dict]:
+    """docs/products.json: welke schoenen de spider volgt, met hun instellingen en databestand."""
+    reg = json.loads(PRODUCTS.read_text())
+    return [{**r, "cfg": json.loads((ROOT / r["config"]).read_text()), "out": ROOT / "docs" / r["data"]}
+            for r in reg]
 
-    cfg = json.loads(CONFIG.read_text())
-    out = json.loads(OUTPUT.read_text()) if OUTPUT.exists() else {"history": []}
+
+def crawl(prod: dict, args) -> tuple[int, int]:
+    cfg, output = prod["cfg"], prod["out"]
+    out = json.loads(output.read_text()) if output.exists() else {"history": []}
     out["product"], out["shops"] = cfg["product"], cfg["shops"]
     today = dt.date.today().isoformat()
-    sku = cfg["product"].get("sku")
-    colours = cfg["product"].get("colour_keywords")
-    price_range = cfg["product"].get("price_range")
-    size = cfg["product"].get("size")
+    p = cfg["product"]
+    sku, colours, price_range, size = p.get("sku"), p.get("colour_keywords"), p.get("price_range"), p.get("size")
+    model = p.get("model")
 
-    ok = 0
+    ok = tried = 0
     for shop in cfg["shops"]:
         if args.only and args.only != "all" and shop["id"] not in args.only.split(","):
             continue
+        tried += 1
         if args.dump:
             try:
                 dump(shop["url"])
             except (urllib.error.URLError, TimeoutError, OSError) as e:
                 print(f"== {shop['url']}: {e}")
             continue
-        price, avail, how, sstat = check_shop(shop["url"], sku, shop.get("colour_keywords", colours), price_range, size)
+        # colour_checked: de kleur van deze link is met de hand gecontroleerd (pagina noemt geen kleur).
+        shop_colours = None if shop.get("colour_checked") else shop.get("colour_keywords", colours)
+        price, avail, how, sstat = check_shop(shop["url"], sku, shop_colours, price_range, size, model)
         if price is None:
             print(f"  {shop['name']:<18} geen prijs ({how})")
             continue
@@ -500,12 +554,30 @@ def main() -> int:
 
     out["history"].sort(key=lambda h: (h["date"], h["shop"]))
     out["updated"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
-    if not args.dry_run and ok:
-        OUTPUT.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n")
-    if args.dump:
-        return 0
-    print(f"{ok}/{len(cfg['shops'])} winkels bijgewerkt")
-    return 0 if ok else 1
+    if not args.dry_run and not args.dump and (ok or not output.exists()):
+        output.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n")
+    return ok, tried
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--only", help="alleen deze winkel-id(s), komma-gescheiden")
+    ap.add_argument("--product", help="alleen dit product (id uit docs/products.json)")
+    ap.add_argument("--dump", action="store_true", help="toon de JSON-LD van de pagina (debug)")
+    args = ap.parse_args()
+
+    any_ok = False
+    for prod in load_products():
+        if args.product and prod["id"] != args.product:
+            continue
+        p = prod["cfg"]["product"]
+        print(f"== {p['brand']} {p['name']} ({p['colour']})")
+        ok, tried = crawl(prod, args)
+        any_ok = any_ok or ok > 0
+        if not args.dump:
+            print(f"{ok}/{tried} winkels bijgewerkt")
+    return 0 if (any_ok or args.dump) else 1
 
 
 if __name__ == "__main__":

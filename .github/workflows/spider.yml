@@ -49,7 +49,7 @@ jobs:
         run: |
           git config user.name "prijsradar-bot"
           git config user.email "prijsradar-bot@users.noreply.github.com"
-          git add docs/prices.json
+          git add docs/*.json
           git diff --cached --quiet || git commit -m "Prijzen bijgewerkt $(date -u +%F)"
           git push
       - name: Prijsalert

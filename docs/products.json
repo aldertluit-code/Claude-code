@@ -1,0 +1,4 @@
+[
+  {"id": "xt6", "label": "XT-6", "config": "spider/shops.json", "data": "prices.json"},
+  {"id": "expanse", "label": "XT-6 Expanse", "config": "spider/expanse.json", "data": "expanse.json"}
+]

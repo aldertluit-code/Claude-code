@@ -79,6 +79,17 @@ td .btn { white-space: nowrap; }
 .tabs a[aria-current="page"] { color: var(--fg); border-bottom-color: var(--accent); }
 .tabs a .count { font-family: var(--font-data); font-weight: 500; font-size: 12px; background: var(--accent-soft); color: var(--accent); border-radius: 10px; padding: 1px 7px; margin-left: 4px; }
 
+.switch { display: flex; flex-wrap: wrap; gap: 8px; }
+.switch button { font: inherit; font-weight: 600; font-size: 14px; padding: 8px 14px; min-height: 40px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; }
+.switch button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+.compare h2 { font-family: var(--font-display); font-size: 18px; margin: 0; padding: 16px 16px 4px; }
+.compare .lead { margin: 0; padding: 0 16px 12px; max-width: 70ch; }
+.compare table { min-width: 640px; }
+.compare thead th { font-family: var(--font-display); font-size: 15px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--fg); }
+.compare tbody th { text-transform: none; letter-spacing: 0; font-size: 13px; vertical-align: top; padding: 12px 16px; }
+.compare td { vertical-align: top; padding: 12px 16px; width: 28%; }
+
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .toolbar label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
@@ -152,6 +163,7 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
 </header>
 
 <main class="wrap">
+  <div class="switch" id="switch" role="group" aria-label="Kies een schoen" hidden></div>
   <section class="hero" aria-labelledby="prod-title">
     <div class="shoe" aria-hidden="true">
       <svg viewBox="0 0 320 200">
@@ -184,6 +196,7 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
     <a href="#prijzen" data-tab="prijzen">Prijzen <span class="count" id="tab-count">6</span></a>
     <a href="#historie" data-tab="historie">Prijshistorie</a>
     <a href="#specs" data-tab="specs">Specificaties</a>
+    <a href="#vergelijk" data-tab="vergelijk">Vergelijk</a>
   </nav>
 
   <section class="panel" id="view-prijzen">
@@ -229,21 +242,31 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
 
   <section class="panel specs" id="view-specs" hidden>
     <h2>Specificaties</h2>
-    <dl>
-      <dt>Merk</dt><dd>Salomon (Sportstyle-lijn)</dd>
-      <dt>Model</dt><dd>XT-6</dd>
-      <dt>Kleur</dt><dd>Black / Black / Phantom</dd>
-      <dt>Artikelnummer</dt><dd class="num">L41086600</dd>
-      <dt>Zalando-artikel</dt><dd class="num">SA515O001-Q11</dd>
-      <dt>Doelgroep</dt><dd>Unisex</dd>
-      <dt>Type</dt><dd>Sneaker laag, afgeleid van een trailrunschoen</dd>
-      <dt>Sluiting</dt><dd>Quicklace snelvetersysteem</dd>
-      <dt>Bovenwerk</dt><dd>Textiel mesh met synthetische overlays (SensiFit)</dd>
-      <dt>Stabiliteit</dt><dd>Agile Chassis System</dd>
-      <dt>Tussenzool</dt><dd>EnergyCell+</dd>
-      <dt>Loopzool</dt><dd>Contagrip-rubber</dd>
-      <dt>Pasvorm</dt><dd>Winkels geven tegenstrijdig advies (normale maat of een halve maat groter). Check de maattabel van de winkel.</dd>
-    </dl>
+    <dl id="spec-list"></dl>
+  </section>
+
+  <section class="panel compare" id="view-vergelijk" hidden>
+    <h2>XT-6, Expanse of GTX?</h2>
+    <p class="lead">Alle drie staan op dezelfde zool. Het verschil zit in de bovenkant, de veters en de pasvorm.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Vergelijking van drie modellen">
+      <table>
+        <thead><tr><th scope="col"><span class="sub">Kenmerk</span></th><th scope="col">XT-6</th><th scope="col">XT-6 Expanse</th><th scope="col">XT-6 GTX</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Nu in maat 47⅓</th><td id="cmp-xt6">…</td><td id="cmp-expanse">…</td><td>Wordt niet gevolgd</td></tr>
+          <tr><th scope="row">Bedoeld als</th><td>De klassieke trailschoen, nu vooral als sneaker gedragen</td><td>Lifestyle-versie: zelfde basis, rustiger bovenkant</td><td>De XT-6 voor nat weer</td></tr>
+          <tr><th scope="row">Waterdicht</th><td>Nee</td><td>Nee</td><td>Ja, Gore-Tex-membraan. Wel warmer aan de voet</td></tr>
+          <tr><th scope="row">Bovenwerk</th><td>Open mesh met synthetische overlays</td><td>Gestikte panelen, meer textiel en minder kunststof</td><td>Dichte mesh die vuil tegenhoudt, met beschermde neus</td></tr>
+          <tr><th scope="row">Sluiting</th><td>Quicklace: in één keer aantrekken</td><td>Gewone veters</td><td>Quicklace: in één keer aantrekken</td></tr>
+          <tr><th scope="row">Zool en demping</th><td>Contagrip-loopzool, EnergyCell-tussenzool, stabiliserend chassis</td><td>Zelfde basis als de XT-6</td><td>Zelfde basis als de XT-6</td></tr>
+          <tr><th scope="row">Drop</th><td>10 mm</td><td>10 mm</td><td>10 mm</td></tr>
+          <tr><th scope="row">Gewicht</th><td>± 365 g</td><td>325 g</td><td>357 g</td></tr>
+          <tr><th scope="row">Pasvorm</th><td>Smal. Jouw 46⅔ was te klein</td><td>Ruimer. Een deel van de reviews raadt een maat kleiner aan</td><td>Smal. Bronnen zijn verdeeld: eigen maat of een halve tot hele maat groter</td></tr>
+          <tr><th scope="row">Gebruikelijke prijs</th><td>± € 180</td><td>± € 165</td><td>± € 200</td></tr>
+          <tr><th scope="row">Zwarte versie</th><td>Black / Black / Phantom<br><span class="num sub">L41086600</span></td><td>Black / Ebony / Magnet<br><span class="num sub">L41741300</span></td><td>Black / Black / Silver<br><span class="num sub">L47450600</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Drop, veters en gewicht van de Expanse en GTX komen van Salomon; pasvorm en materiaalgevoel uit reviews en winkelgidsen. Omdat de Expanse ruimer valt, kan 47⅓ daar te groot zijn, ook al heb je die maat bij de gewone XT-6 nodig. Pas hem dus eerst, of bestel waar je gratis kunt retourneren.</p>
   </section>
 
   <footer id="footer">
@@ -259,6 +282,8 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
   const dlong = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", year: "numeric" });
   const COLORS = ["#2b50e0", "#d9822b", "#2a9d8f", "#b5179e", "#6c757d", "#8a6d3b", "#d6336c", "#7048e8"];
   let data = null;
+  let products = [{ id: "xt6", label: "XT-6", data: "prices.json" }];
+  let current = null;
 
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -312,6 +337,24 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
   function counts(s) {
     if (!s.obs || !s.obs.available) return false;
     return !data.product.size || s.obs.size === "match";
+  }
+
+  function renderProduct() {
+    const p = data.product;
+    $("prod-title").textContent = `${p.brand} ${p.name}`;
+    $("cat").textContent = p.category || "";
+    $("colour").textContent = p.colour;
+    $("sku").textContent = p.sku;
+    $("f-target").placeholder = p.alert_below || "";
+    document.title = `Prijsradar ${p.brand} ${p.name}`;
+    const dl = $("spec-list");
+    dl.textContent = "";
+    for (const [k, v] of p.specs || []) {
+      const dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = k; dd.textContent = v;
+      if (/^(Artikel|EAN|Zalando)/.test(k)) dd.className = "num";
+      dl.append(dt, dd);
+    }
   }
 
   function renderHero(list) {
@@ -393,7 +436,11 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
     const dates = [...new Set(data.history.map((h) => h.date))].sort();
     const shopIdx = new Map(data.shops.map((s, i) => [s.id, i]));
     const pts = data.history.filter((h) => h.available);
-    if (!pts.length) { $("chart").innerHTML = '<p class="empty">Nog geen metingen.</p>'; return; }
+    if (!pts.length) {
+      $("chart").innerHTML = '<p class="empty">Nog geen metingen met voorraad.</p>';
+      $("legend").textContent = ""; $("chart-note").textContent = "";
+      return;
+    }
 
     // Lijn: laagste beschikbare prijs per dag. Per winkel telt de meest
     // recente meting tot en met die dag, zodat een gemiste dag geen gat geeft.
@@ -453,47 +500,95 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
 
   function renderFooter() {
     const dates = data.history.map((h) => h.date).sort();
+    if (!dates.length) return;
     const sources = new Set(data.history.map((h) => h.source));
     const how = sources.has("spider") ? "opgehaald door de Prijsradar-spider" : "verzameld uit zoekresultaten (de spider neemt het daarna over)";
     $("footer").textContent = `Prijsradar is een zelfgebouwde prijsvergelijker. Laatste meting ${dlong.format(new Date(dates[dates.length - 1]))}, ${how}. Prijzen zijn inclusief btw en kunnen afwijken van de actuele prijs in de winkel.`;
   }
 
+  const TABS = ["prijzen", "historie", "specs", "vergelijk"];
   function showTab() {
-    const tab = ["prijzen", "historie", "specs"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "prijzen";
+    const tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "prijzen";
     for (const a of document.querySelectorAll(".tabs a")) {
       if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     }
-    $("view-prijzen").hidden = tab !== "prijzen";
-    $("view-historie").hidden = tab !== "historie";
-    $("view-specs").hidden = tab !== "specs";
+    for (const t of TABS) $("view-" + t).hidden = tab !== t;
   }
 
-  function rerender() { renderRows(latestPerShop()); }
+  function rerender() { if (data) renderRows(latestPerShop()); }
+
+  // De doelprijs geldt per schoen; de andere filters voor allebei.
+  const keyFor = (id) => "pr-" + id + (id === "f-target" && current && current !== "xt6" ? "-" + current : "");
 
   for (const id of ["f-stock", "f-nl", "f-sort", "f-target"]) {
     const el = $(id);
-    const saved = store.get("pr-" + id);
+    const saved = store.get(keyFor(id));
     if (saved !== null) { if (el.type === "checkbox") el.checked = saved === "1"; else el.value = saved; }
     el.addEventListener("input", () => {
-      store.set("pr-" + id, el.type === "checkbox" ? (el.checked ? "1" : "0") : el.value);
+      store.set(keyFor(id), el.type === "checkbox" ? (el.checked ? "1" : "0") : el.value);
       rerender();
     });
   }
   window.addEventListener("hashchange", showTab);
   showTab();
 
-  fetch("prices.json", { cache: "no-store" })
-    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then((json) => {
-      data = json;
-      const list = latestPerShop();
-      renderHero(list);
-      renderRows(list);
-      renderChart();
-      renderFooter();
-    })
-    .catch(() => {
-      $("rows").innerHTML = '<tr><td colspan="5" class="empty">De prijslijst (prices.json) kon niet worden geladen. Draai de spider of open de pagina via een webserver.</td></tr>';
-    });
+  const getJson = (f) => fetch(f, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+
+  function show(id) {
+    const prod = products.find((p) => p.id === id && p.json) || products.find((p) => p.json);
+    current = prod.id;
+    data = prod.json;
+    $("f-target").value = store.get(keyFor("f-target")) ?? "";
+    for (const b of $("switch").children) b.setAttribute("aria-pressed", String(b.dataset.id === current));
+    const list = latestPerShop();
+    renderProduct();
+    renderHero(list);
+    renderRows(list);
+    renderChart();
+    renderFooter();
+  }
+
+  function renderCompare() {
+    const keep = data;
+    for (const p of products) {
+      const cell = $("cmp-" + p.id);
+      if (!cell) continue;
+      if (!p.json) { cell.textContent = "Geen gegevens"; continue; }
+      data = p.json;
+      const best = latestPerShop().filter(counts).sort((a, b) => a.obs.price - b.obs.price)[0];
+      cell.textContent = "";
+      if (!best) { cell.textContent = "Nergens aantoonbaar op voorraad"; continue; }
+      const b = document.createElement("b"), a = document.createElement("a");
+      b.textContent = eur.format(best.obs.price);
+      a.textContent = best.name; a.href = best.url; a.target = "_blank"; a.rel = "noopener";
+      cell.append(b, " bij ", a);
+    }
+    data = keep;
+  }
+
+  (async () => {
+    try { products = await getJson("products.json"); } catch { /* alleen de gewone XT-6 */ }
+    await Promise.all(products.map(async (p) => { try { p.json = await getJson(p.data); } catch { p.json = null; } }));
+    const loaded = products.filter((p) => p.json);
+    if (!loaded.length) {
+      $("rows").innerHTML = '<tr><td colspan="5" class="empty">De prijslijst kon niet worden geladen. Draai de spider of open de pagina via een webserver.</td></tr>';
+      return;
+    }
+    if (loaded.length > 1) {
+      for (const p of loaded) {
+        const b = document.createElement("button");
+        b.type = "button"; b.dataset.id = p.id; b.textContent = p.label;
+        b.addEventListener("click", () => {
+          show(p.id);
+          const q = p.id === products[0].id ? location.pathname : "?p=" + p.id;
+          try { history.replaceState(null, "", q + location.hash); } catch {}
+        });
+        $("switch").append(b);
+      }
+      $("switch").hidden = false;
+    }
+    show(new URLSearchParams(location.search).get("p") || products[0].id);
+    renderCompare();
+  })();
 })();
 </script>
