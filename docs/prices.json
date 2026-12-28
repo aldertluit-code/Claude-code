@@ -1518,7 +1518,7 @@
       "price": 121.99,
       "available": false,
       "source": "spider",
-      "size": "unknown"
+      "size": "match"
     },
     {
       "date": "2026-12-28",
@@ -1561,5 +1561,5 @@
       "size": "match"
     }
   ],
-  "updated": "2026-12-28T12:58+00:00"
+  "updated": "2026-12-28T13:13+00:00"
 }
