@@ -477,7 +477,7 @@ def main() -> int:
             except (urllib.error.URLError, TimeoutError, OSError) as e:
                 print(f"== {shop['url']}: {e}")
             continue
-        price, avail, how, sstat = check_shop(shop["url"], sku, colours, price_range, size)
+        price, avail, how, sstat = check_shop(shop["url"], sku, shop.get("colour_keywords", colours), price_range, size)
         if price is None:
             print(f"  {shop['name']:<18} geen prijs ({how})")
             continue

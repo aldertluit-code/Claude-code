@@ -99,6 +99,17 @@
       "country": "CZ",
       "shipping": null,
       "url": "https://www.footshop.eu/en/mens-shoes/52359-salomon-xt-6-black-black-phantom.html"
+    },
+    {
+      "id": "svd",
+      "name": "SVD (Sivasdescalzo)",
+      "country": "ES",
+      "shipping": null,
+      "colour_keywords": [
+        "black"
+      ],
+      "note": "SVD noemt de kleur 'Black'; artikelnummer L41086600 bewaakt dat het de juiste schoen is",
+      "url": "https://www.sivasdescalzo.com/en/p/xt-6-advanced-l41086600"
     }
   ]
 }
