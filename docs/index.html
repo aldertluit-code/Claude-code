@@ -83,11 +83,13 @@ td .btn { white-space: nowrap; }
 .switch button { font: inherit; font-weight: 600; font-size: 14px; padding: 8px 14px; min-height: 40px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; }
 .switch button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
+main > * { min-width: 0; }
 .compare h2 { font-family: var(--font-display); font-size: 18px; margin: 0; padding: 16px 16px 4px; }
 .compare .lead { margin: 0; padding: 0 16px 12px; max-width: 70ch; }
 .compare table { min-width: 640px; }
 .compare thead th { font-family: var(--font-display); font-size: 15px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--fg); }
 .compare tbody th { text-transform: none; letter-spacing: 0; font-size: 13px; vertical-align: top; padding: 12px 16px; }
+tr:last-child th[scope="row"] { border-bottom: 0; }
 .compare td { vertical-align: top; padding: 12px 16px; width: 28%; }
 
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
@@ -141,6 +143,9 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
   h1 { font-size: 26px; }
 }
 @media (max-width: 560px) {
+  .compare tbody th, .compare thead th:first-child { position: sticky; left: 0; background: var(--surface); width: 104px; min-width: 104px; white-space: normal; }
+  .compare thead th, .compare tbody th, .compare td { padding-left: 12px; padding-right: 12px; }
+  .compare table { min-width: 580px; }
   .col-ship, .col-stock-h { display: none; }
   td, th { padding-left: 12px; padding-right: 12px; }
   dl { grid-template-columns: 1fr; }
@@ -247,7 +252,7 @@ footer { color: var(--muted); font-size: 12px; line-height: 1.6; }
 
   <section class="panel compare" id="view-vergelijk" hidden>
     <h2>XT-6, Expanse of GTX?</h2>
-    <p class="lead">Alle drie staan op dezelfde zool. Het verschil zit in de bovenkant, de veters en de pasvorm.</p>
+    <p class="lead">Alle drie hebben dezelfde basis. De Expanse verschilt in bovenkant, veters en pasvorm; de GTX is de waterdichte versie.</p>
     <div class="table-scroll" tabindex="0" role="region" aria-label="Vergelijking van drie modellen">
       <table>
         <thead><tr><th scope="col"><span class="sub">Kenmerk</span></th><th scope="col">XT-6</th><th scope="col">XT-6 Expanse</th><th scope="col">XT-6 GTX</th></tr></thead>
