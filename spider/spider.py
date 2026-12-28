@@ -240,6 +240,11 @@ def extract(html: str, sku: str | None = None, colours: list[str] | None = None,
                      + p.meta.get("itemprop:availability", "")).lower()
             return _to_float(p.meta[key]), ("instock" in avail or "in stock" in avail), key, "unknown"
 
+    other = sorted({str(o.get("priceCurrency")).upper() for o in offers
+                    if o.get("priceCurrency") and str(o.get("priceCurrency")).upper() != "EUR"})
+    if other:
+        return None, None, f"json-ld-prijs is in {', '.join(other)}", "unknown"
+
     price_keys = sorted(k for k in p.meta if "price" in k)
     why = (f"{len(p.jsonld)} JSON-LD-blok(ken), {len(products)} product(en), types={sorted(types_seen) or '-'}, "
            f"prijs-meta={price_keys or '-'}, html={len(html)} tekens")
@@ -394,7 +399,7 @@ def dump(url: str) -> None:
                 offers = [n for n in _walk(node.get("offers", {})) if isinstance(n, dict) and "price" in n][:3]
                 print(f"   {t}: name={node.get('name')!r} color={node.get('color')!r} size={node.get('size')!r} "
                       f"sku={node.get('sku')!r} gtin={node.get('gtin13') or node.get('gtin')!r} "
-                      f"offers={[(o.get('price'), str(o.get('availability', ''))[-12:], o.get('sku'), o.get('name')) for o in offers]}")
+                      f"offers={[(o.get('price'), o.get('priceCurrency'), str(o.get('availability', ''))[-12:], o.get('sku')) for o in offers]}")
     # Cache-headers: krijgt de spider een gecachte (mogelijk verouderde) pagina?
     try:
         req = urllib.request.Request(url, headers=HEADERS, method="HEAD")
