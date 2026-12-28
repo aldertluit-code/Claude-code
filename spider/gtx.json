@@ -1,0 +1,197 @@
+{
+  "product": {
+    "id": "salomon-xt-6-gtx-black-silver",
+    "brand": "Salomon",
+    "name": "XT-6 GTX",
+    "colour": "Black / Black / Ftw Silver",
+    "sku": "L47450600",
+    "category": "Sneakers laag · Unisex · Waterdicht",
+    "colour_keywords": [
+      "black",
+      "zwart",
+      "negro",
+      "schwarz",
+      "noir",
+      "nero"
+    ],
+    "model": {
+      "regex": "xt[\\s-]?6.{0,30}(gtx|gore)",
+      "exclude": [
+        "expanse",
+        "kids",
+        "junior"
+      ]
+    },
+    "alert_below": 150,
+    "price_range": [
+      80,
+      350
+    ],
+    "size": {
+      "label": "47 1/3",
+      "display": "47⅓",
+      "gtin": []
+    },
+    "specs": [
+      [
+        "Merk",
+        "Salomon (Sportstyle-lijn)"
+      ],
+      [
+        "Model",
+        "XT-6 GTX (Gore-Tex)"
+      ],
+      [
+        "Kleur",
+        "Black / Black / Ftw Silver"
+      ],
+      [
+        "Artikelnummer",
+        "L47450600"
+      ],
+      [
+        "Doelgroep",
+        "Unisex"
+      ],
+      [
+        "Type",
+        "Waterdichte versie van de XT-6"
+      ],
+      [
+        "Waterdicht",
+        "Ja, Gore-Tex-membraan"
+      ],
+      [
+        "Sluiting",
+        "Quicklace snelvetersysteem"
+      ],
+      [
+        "Bovenwerk",
+        "Dichte mesh met synthetische overlays en beschermde neus"
+      ],
+      [
+        "Loopzool",
+        "Contagrip-rubber"
+      ],
+      [
+        "Gewicht",
+        "357 g (opgave Salomon)"
+      ],
+      [
+        "Drop",
+        "10 mm"
+      ],
+      [
+        "Pasvorm",
+        "Valt smal. Bronnen zijn verdeeld: eigen maat of een halve tot hele maat groter."
+      ]
+    ]
+  },
+  "shops": [
+    {
+      "id": "zalando",
+      "name": "Zalando",
+      "country": "NL",
+      "shipping": 0,
+      "url": "https://www.zalando.nl/salomon-xt-6-gore-tex-unisex-sneakers-laag-blacksilver-sa515o01t-q12.html"
+    },
+    {
+      "id": "sneakerdistrict",
+      "name": "Sneaker District",
+      "country": "NL",
+      "shipping": 0,
+      "url": "https://www.sneakerdistrict.nl/salomon-unisex-xt-6-gtx-black-ftw-silver"
+    },
+    {
+      "id": "ultimate",
+      "name": "Ultimate Sneaker Store",
+      "country": "BE",
+      "shipping": null,
+      "url": "https://www.ultimatesneakerstore.be/salomon-xt-6-gtx-3"
+    },
+    {
+      "id": "footshop",
+      "name": "Footshop",
+      "country": "CZ",
+      "shipping": null,
+      "url": "https://www.footshop.eu/en/mens-shoes/289495-salomon-xt-6-gtx-black-black-ftw-silver.html"
+    },
+    {
+      "id": "rezet",
+      "name": "Rezet",
+      "country": "DK",
+      "shipping": null,
+      "url": "https://rezetstore.com/en-it/products/salomon-xt-6-gore-tex-black-black-ftw-silver-l47450600"
+    },
+    {
+      "id": "svd",
+      "name": "SVD (Sivasdescalzo)",
+      "country": "ES",
+      "shipping": null,
+      "url": "https://www.sivasdescalzo.com/es/p/xt-6-gtx-l47450600"
+    },
+    {
+      "id": "overkill",
+      "name": "Overkill",
+      "country": "DE",
+      "shipping": null,
+      "url": "https://www.overkillshop.com/products/salomon-xt-6-gtx-474506-black-black-footwear-silver"
+    },
+    {
+      "id": "sns",
+      "name": "Sneakersnstuff",
+      "country": "SE",
+      "shipping": null,
+      "url": "https://www.sneakersnstuff.com/en-eu/products/salomon-xt-6-gtx-l47450600"
+    },
+    {
+      "id": "solebox",
+      "name": "Solebox",
+      "country": "DE",
+      "shipping": null,
+      "url": "https://www.solebox.com/en-nl/p/salomon-xt-6-gtx-zwart-81518"
+    },
+    {
+      "id": "snipes",
+      "name": "Snipes",
+      "country": "NL",
+      "shipping": null,
+      "url": "https://www.snipes.com/nl-nl/p/salomon-xt-6-gtx-zwart-93787"
+    },
+    {
+      "id": "coef",
+      "name": "Coef",
+      "country": "NL",
+      "shipping": null,
+      "url": "https://coef.nl/salomon-xt-6-gtx-zwart-00031626"
+    },
+    {
+      "id": "end",
+      "name": "END.",
+      "country": "GB",
+      "shipping": null,
+      "url": "https://www.endclothing.com/eu/salomon-xt-6-gtx-l47450600.html"
+    },
+    {
+      "id": "family3",
+      "name": "Family 3.0",
+      "country": "EU",
+      "shipping": null,
+      "url": "https://www.family3-0.com/en/products/salomon-xt-6-gtx-l47450600-blackblackftwsilver"
+    },
+    {
+      "id": "empr",
+      "name": "EMPR",
+      "country": "EU",
+      "shipping": null,
+      "url": "https://empr.store/en/products/salomon-sportstyle-xt-6-gtx-black-black-silver-en"
+    },
+    {
+      "id": "asphaltgold",
+      "name": "Asphaltgold",
+      "country": "DE",
+      "shipping": null,
+      "url": "https://www.asphaltgold.com/en/products/salomon-xt-6-gtx-black-black-footwear-silver"
+    }
+  ]
+}
