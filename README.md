@@ -43,7 +43,7 @@ De eerste metingen (14–15 nov 2026) komen uit zoekresultaten; daarna neemt de 
 
 ## Prijsalert per mail
 
-Staat de schoen bij een winkel onder `alert_below` (nu € 150, in `spider/shops.json`) op voorraad, dan maakt
+Staat de schoen bij een winkel onder `alert_below` (nu € 150 voor de XT-6 in `spider/shops.json`, € 175 voor de GTX in `spider/gtx.json`) op voorraad, dan maakt
 `spider/alert.py` een issue met label `prijsalert` aan en noemt de eigenaar met @. GitHub mailt je daarover.
 Zakt de prijs daarna nog verder, dan komt er een reactie bij. Sluit het issue om de alert te resetten.
 Testen: Actions → Prijsradar spider → Run workflow → vink "Stuur een testmelding" aan.
