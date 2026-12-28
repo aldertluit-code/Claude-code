@@ -1,7 +1,7 @@
 # Prijsradar
 
 Een kleine prijsvergelijker in pricewatch-stijl voor de **Salomon XT-6 Black/Black/Phantom** (L41086600)
-en de **XT-6 Expanse Black/Ebony/Magnet** (L41741300), met een vergelijking tussen XT-6, Expanse en GTX.
+en de **XT-6 GTX Black/Black/Ftw Silver** (L47450600), met een vergelijking tussen XT-6, Expanse en GTX.
 
 - `docs/index.html` – de pagina (prijzen per winkel, prijshistorie, specificaties). Leest `docs/prices.json`.
 - `spider/spider.py` – de spider. Haalt elke productpagina uit `spider/shops.json` op, leest prijs en voorraad
@@ -22,8 +22,8 @@ Zet GitHub Pages aan op deze branch met map `/docs`. Elke spider-run werkt de gr
 ## Meerdere schoenen
 
 `docs/products.json` somt de gevolgde schoenen op. Elke schoen heeft een eigen instellingenbestand
-(`spider/shops.json`, `spider/expanse.json`) en databestand (`docs/prices.json`, `docs/expanse.json`), en eigen alerts
-(labels `prijsalert` en `prijsalert-expanse`).
+(`spider/shops.json`, `spider/gtx.json`) en databestand (`docs/prices.json`, `docs/gtx.json`), en eigen alerts
+(labels `prijsalert` en `prijsalert-gtx`).
 
 ## Kleur- en modelfilter
 
@@ -59,9 +59,11 @@ slaat zulke prijzen over in plaats van ze als euro's op te slaan. Soms helpt een
 winkel: bij SVD geeft `/en/` dollars, `/es/` euro's.
 
 Een winkel kan ook een eigen `"colour_keywords"` krijgen. Testen met een eigen kleurfilter: `kleur=black,negro@<link>`.
-Testen tegen de Expanse: zet `product=expanse` voor de links.
+Testen tegen de GTX: zet `product=gtx` voor de links.
 
 ## Jouw maat
+
+Rondt een winkel maten af (EMPR: "47" voor 47⅓), zet dan `"size_label": "47"` bij die winkel.
 
 `spider/shops.json` → `product.size` (nu EU 47⅓, EAN 193128591274). Winkels die maten in hun productdata zetten
 (Zalando, Sneaker District, Rezet, AFEW) worden op die maat gecontroleerd: prijs en voorraad gelden dan voor jouw maat.

@@ -389,6 +389,21 @@ def woocommerce(html: str, size: dict | None) -> tuple[float | None, bool | None
     return price, avail, f"woocommerce{note}", "unknown"
 
 
+def size_buttons(html: str, size: dict) -> tuple[bool | None, str]:
+    """Solebox, Snipes en MBCY tonen maten als knoppen: class "size sold-out" of "size".
+
+    Geeft (op voorraad, maatstatus) terug; status 'unknown' als er geen maatknoppen zijn."""
+    buttons = re.findall(r'<button\b[^>]*\bclass="size(?=[ "])([^"]*)"[^>]*>\s*<span\b[^>]*\bclass="size-name"[^>]*>([^<]+)</span>',
+                         html or "")
+    if not buttons:
+        return None, "unknown"
+    label = norm_size(size["label"])
+    hits = [cls for cls, name in buttons if norm_size(name) == label]
+    if not hits:
+        return False, "missing"
+    return not any(w in hits[0] for w in ("sold-out", "disabled")), "match"
+
+
 def fetch(url: str, timeout: int = 20) -> str:
     req = urllib.request.Request(url, headers=HEADERS)
     with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -427,6 +442,11 @@ def check_shop(url: str, sku, colours, price_range=None,
         wp, wa, wh, ws = woocommerce(html, size)
         if wp is not None and ws != "unknown":
             price, avail, how, sstat = wp, wa, f"{how.split(';')[0]}; {wh}", ws
+    if price is not None and size and sstat == "unknown":
+        ba, bs = size_buttons(html, size)
+        if bs != "unknown":
+            avail, sstat = ba, bs
+            how += f"; maatknop {size['label']}" + ("" if bs == "match" else " staat er niet bij")
     if price is not None and price_range and not (price_range[0] <= price <= price_range[1]):
         return None, None, f"€ {price:.2f} valt buiten {price_range} ({how}); genegeerd", "unknown"
     return price, avail, how, sstat
@@ -507,6 +527,11 @@ def dump(url: str) -> None:
         print("   kleurtekst:", m)
 
 
+def shop_size(size: dict | None, shop: dict) -> dict | None:
+    """Sommige winkels ronden maten af (EMPR: '47' voor 47 1/3); die hebben een eigen size_label."""
+    return {**size, "label": shop["size_label"]} if size and shop.get("size_label") else size
+
+
 def load_products() -> list[dict]:
     """docs/products.json: welke schoenen de spider volgt, met hun instellingen en databestand."""
     reg = json.loads(PRODUCTS.read_text())
@@ -536,7 +561,7 @@ def crawl(prod: dict, args) -> tuple[int, int]:
             continue
         # colour_checked: de kleur van deze link is met de hand gecontroleerd (pagina noemt geen kleur).
         shop_colours = None if shop.get("colour_checked") else shop.get("colour_keywords", colours)
-        price, avail, how, sstat = check_shop(shop["url"], sku, shop_colours, price_range, size, model)
+        price, avail, how, sstat = check_shop(shop["url"], sku, shop_colours, price_range, shop_size(size, shop), model)
         if price is None:
             print(f"  {shop['name']:<18} geen prijs ({how})")
             continue
