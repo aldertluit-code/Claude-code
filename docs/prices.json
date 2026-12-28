@@ -106,10 +106,11 @@
       "country": "ES",
       "shipping": null,
       "colour_keywords": [
-        "black"
+        "black",
+        "negro"
       ],
-      "note": "SVD noemt de kleur 'Black'; artikelnummer L41086600 bewaakt dat het de juiste schoen is",
-      "url": "https://www.sivasdescalzo.com/en/p/xt-6-advanced-l41086600"
+      "note": "SVD noemt de kleur 'Black'/'Negro'; artikelnummer L41086600 en EAN bewaken dat het de juiste schoen is. Spaanse pagina omdat de Engelse dollars toont aan de spider.",
+      "url": "https://www.sivasdescalzo.com/es/p/xt-6-advanced-l41086600"
     }
   ],
   "history": [
@@ -1451,6 +1452,14 @@
     },
     {
       "date": "2026-12-28",
+      "shop": "svd",
+      "price": 180.0,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-28",
       "shop": "ultimate",
       "price": 179.95,
       "available": true,
@@ -1466,5 +1475,5 @@
       "size": "match"
     }
   ],
-  "updated": "2026-12-28T10:23+00:00"
+  "updated": "2026-12-28T10:26+00:00"
 }
