@@ -40,7 +40,12 @@ Actions → Prijsradar spider → Run workflow → vul bij "Productlinks om te t
 Lokaal: `python3 spider/probe.py <link> [<link> ...]`.
 
 Let op: GitHub draait in de VS. Sommige winkels (o.a. Naked Copenhagen, Ecru) tonen daar dollars; de spider
-slaat zulke prijzen over in plaats van ze als euro's op te slaan.
+slaat zulke prijzen over in plaats van ze als euro's op te slaan. Soms helpt een andere taalversie van de
+winkel: bij SVD geeft `/en/` dollars, `/es/` euro's.
+
+Noemt een winkel de kleur anders (SVD: "Black" of "Negro" in plaats van "Black/Phantom"), geef die winkel in
+`shops.json` een eigen `"colour_keywords"`. Het artikelnummer en de EAN blijven bewaken dat het de juiste schoen is.
+Testen met een eigen kleurfilter: `kleur=black,negro@<link>`.
 
 ## Jouw maat
 
