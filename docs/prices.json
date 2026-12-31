@@ -1671,7 +1671,71 @@
       "available": false,
       "source": "spider",
       "size": "match"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "afew",
+      "price": 179.99,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "footshop",
+      "price": 180.0,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "mbcy",
+      "price": 121.99,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "rezet",
+      "price": 185.95,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "sneakerdistrict",
+      "price": 180.0,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "svd",
+      "price": 180.0,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "ultimate",
+      "price": 179.95,
+      "available": true,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "zalando",
+      "price": 174.95,
+      "available": false,
+      "source": "spider",
+      "size": "match"
     }
   ],
-  "updated": "2026-12-30T12:54+00:00"
+  "updated": "2026-12-31T13:13+00:00"
 }

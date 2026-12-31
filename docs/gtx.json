@@ -231,6 +231,86 @@
       "available": false,
       "source": "spider",
       "size": "match"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "empr",
+      "price": 200.0,
+      "available": true,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "footshop",
+      "price": 200.0,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "rezet",
+      "price": 211.95,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "sneakerdistrict",
+      "price": 200.0,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "snipes",
+      "price": 199.99,
+      "available": false,
+      "source": "spider",
+      "size": "missing"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "sns",
+      "price": 200.0,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "solebox",
+      "price": 199.99,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "svd",
+      "price": 200.0,
+      "available": false,
+      "source": "spider",
+      "size": "missing"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "ultimate",
+      "price": 199.95,
+      "available": false,
+      "source": "spider",
+      "size": "match"
+    },
+    {
+      "date": "2026-12-31",
+      "shop": "zalando",
+      "price": 199.95,
+      "available": false,
+      "source": "spider",
+      "size": "match"
     }
   ],
   "product": {
@@ -401,5 +481,5 @@
       "note": "EMPR rondt maten af (46, 46.5, 47, 48): hun 47 is Salomon 47 1/3 (US 12.5)."
     }
   ],
-  "updated": "2026-12-30T12:55+00:00"
+  "updated": "2026-12-31T13:13+00:00"
 }
